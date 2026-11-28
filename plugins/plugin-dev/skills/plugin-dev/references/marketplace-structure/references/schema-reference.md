@@ -189,7 +189,7 @@ A bare-name source (no `./` prefix) resolves under `metadata.pluginRoot`, e.g. `
 | --------- | ------- | -------- | --------------------------------------------- |
 | `source`  | string  | Yes      | Must be `"github"`                            |
 | `repo`    | string  | Yes      | GitHub repository in `owner/repo` format      |
-| `ref`     | string  | No       | Branch, tag, or commit reference              |
+| `ref`     | string  | No       | Branch, tag, or the full lowercase SHA of a commit on a branch or tag (SHA: CC 2.1.325; see note below) |
 | `sha`     | string  | No       | Exact commit SHA for integrity pinning        |
 | `skipLfs` | boolean | No       | **No effect since CC 2.1.274**; still accepted so existing entries load. Added in CC 2.1.153 to skip Git LFS downloads, but clones now always leave LFS files as pointers (`git lfs pull` in the checkout fetches them) |
 
@@ -211,9 +211,11 @@ For GitLab, Bitbucket, or self-hosted git repositories:
 | --------- | ------- | -------- | --------------------------------------------- |
 | `source`  | string  | Yes      | Must be `"url"`                               |
 | `url`     | string  | Yes      | Full git clone URL                            |
-| `ref`     | string  | No       | Branch or tag reference                       |
+| `ref`     | string  | No       | Branch, tag, or the full lowercase SHA of a commit on a branch or tag (SHA: CC 2.1.325; see note below) |
 | `sha`     | string  | No       | Exact commit SHA for integrity                |
 | `skipLfs` | boolean | No       | **No effect since CC 2.1.274**; still accepted so existing entries load. Added in CC 2.1.153 to skip Git LFS downloads, but clones now always leave LFS files as pointers (`git lfs pull` in the checkout fetches them) |
+
+**A commit SHA in `ref` (CC 2.1.325).** `ref` accepts the full ID of any commit on a branch or tag. Clients older than that cannot clone such a pin, so a marketplace pinned this way stops loading for them. The official marketplace reference gives v2.1.324 as the minimum, but 2.1.324 has no release notes; treat CC 2.1.325 as the safe floor. To pin a commit while supporting older clients, keep a branch or tag in `ref` and put the commit in `sha`.
 
 ### Host Pattern (Object)
 

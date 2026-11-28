@@ -1,6 +1,6 @@
 # Hook Event Schemas Reference
 
-Complete input and output JSON schemas for all 33 Claude Code hook events.
+Complete input and output JSON schemas for all 34 Claude Code hook events.
 
 ## Common Fields
 
@@ -59,7 +59,7 @@ All fields are optional. Omitted fields use defaults.
 | 2     | Blocking error. stderr content fed to Claude or user     |
 | Other | Non-blocking error. Shown in verbose/debug mode only     |
 
-**`onFailure: "block"` (CC 2.1.295):** on a command or HTTP hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. See `advanced.md` (onFailure).
+**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. See `advanced.md` (onFailure).
 
 **SessionStart/Setup/SubagentStart stderr fix (CC 2.1.199):** These hooks now properly show stderr in the transcript when exiting with code 2. Previously, stderr was silently hidden for these specific hooks, making debugging difficult. Error messages now appear correctly in the transcript.
 
@@ -371,7 +371,9 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 - **Plan mode (CC 2.1.299):** an `"allow"` no longer lets a write (an MCP tool's, a file's, or a shell command's) run in plan mode. Before CC 2.1.299 such a write ran.
 - `additionalContext`: Injected into Claude's context for this tool call. `<system-reminder>` tags in it are escaped (CC 2.1.292)
 
-**Defer pattern (CC 2.1.89):** Return `permissionDecision: "defer"` to pause tool execution in headless sessions. The session can be resumed later with `-p --resume`. Use `defer` when you need external approval or want to batch decisions for later processing. If the deferred call's MCP server is missing when the session resumes, `claude -p --resume` exits 1 since CC 2.1.319; before that the deferred call was lost, so a CI flow that resumes deferred MCP calls should keep the server configured and check the exit code.
+**Defer pattern (CC 2.1.89):** Return `permissionDecision: "defer"` to pause tool execution in headless sessions. The session can be resumed later with `-p --resume`. Use `defer` when you need external approval or want to batch decisions for later processing. If the deferred call's MCP server is missing when the session resumes, `claude -p --resume` exits 1 since CC 2.1.319; before that the deferred call was lost, so a CI flow that resumes deferred MCP calls should keep the server configured and check the exit code. Since CC 2.1.328 a host can set `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` to stop `claude -p --resume` and `--continue` from running a call a hook deferred, so a hook that relies on `defer` followed by a resume may never see the call run.
+
+**Several hooks answering (CC 2.1.326).** When more than one hook answers a tool call, a PreToolUse hook's `updatedInput` is kept in more cases, so the rewrite now runs where it used to be dropped.
 
 **Deprecated fields:** Top-level `decision: "approve|block"` still works but `hookSpecificOutput.permissionDecision` takes precedence.
 
@@ -393,6 +395,56 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 
 **Matchers:** Tool names. Supports regex: `"Write|Edit"`, `"mcp__.*__delete.*"`. A claude.ai connector's tools can also be matched by the connector's terminal name, such as `mcp__claude_ai_Slack`; Claude Desktop ignored such matchers before CC 2.1.319 (see `advanced.md`, Event-Specific Matchers)
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
+
+---
+
+### PreSkillShellCommand (CC 2.1.332)
+
+**When:** A skill or command is loading and is about to run one of its inline shell commands (the `[BANG]`+backtick form). PreToolUse does not fire for these commands. The event fires for the commands that pass the permission check, so it can log or refuse them.
+
+**Input:**
+
+```json
+{
+  "session_id": "string",
+  "transcript_path": "string",
+  "cwd": "string",
+  "permission_mode": "string",
+  "hook_event_name": "PreSkillShellCommand",
+  "tool_name": "Bash|PowerShell",
+  "tool_input": {
+    "command": "string (the inline command)"
+  },
+  "tool_use_id": "string",
+  "command_name": "string (the skill or command being loaded)",
+  "command_source": "string (where that skill or command is defined)",
+  "invoked_by": "string"
+}
+```
+
+The field list comes from the official hooks reference; it does not enumerate the values of `command_source` or `invoked_by`.
+
+**Output:** Same format as PreToolUse.
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreSkillShellCommand",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "string (optional)"
+  }
+}
+```
+
+- To refuse the command, exit 2, return `permissionDecision: "deny"`, or return top-level `"decision": "block"`. The command does not run, but the skill or command still loads.
+- `ask`, `defer`, and any `updatedInput` are treated as `deny`. The hook cannot rewrite an inline command or hand it to the user.
+
+**Compatibility (CC 2.1.331 and older).** A settings file that names `PreSkillShellCommand` opens a dialog at start on CC 2.1.331 and older. The changelog words this for settings files and does not say whether a plugin's `hooks/hooks.json` triggers the same dialog; a plugin whose users may run older clients should leave the event out until they are on CC 2.1.332 or later.
+
+**Use cases:** Audit-log every inline command a skill runs, refuse inline commands from untrusted skill sources, enforce the same Bash policy on skill loading that a PreToolUse guard enforces on tool calls.
+
+**Matchers:** Tool names, `Bash|PowerShell` (the shell that runs the inline command)
+**Hook types:** Command, HTTP, MCP tool, Prompt, Agent — the official hooks reference lists only command, HTTP, and `mcp_tool` hooks; the CC 2.1.332 binary dispatches the event with a conversation, so config also accepts prompt and agent hooks.
 
 ---
 
@@ -500,7 +552,7 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 }
 ```
 
-- `retry`: If `true`, requests Claude to retry the denied operation
+- `retry`: If `true`, tells Claude it may make the refused call again. Since CC 2.1.331 the message is conditional: Claude makes the call again only if the user asked for that call. Per the official hooks docs, `retry: true` is ignored when the classifier gave no verdict.
 
 **Difference from PermissionRequest:** PermissionRequest fires when a dialog is about to show; PermissionDenied fires after auto mode has already denied the operation.
 
@@ -569,6 +621,8 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 - **`Esc`** cancels the hooks at once.
 
 A PostToolUse hook that must finish longer work after an interrupt should run with `async: true`, which means it cannot block or rewrite the result. Before CC 2.1.319, PostToolUse did not run on calls that finished after an interrupt.
+
+**Managed hooks and refused calls (CC 2.1.328).** PostToolUse hooks from managed settings no longer fire for calls that were refused before they ran, so they write no log entry, rewrite, block, or stop for those calls. PostToolBatch receives most of those calls, and does not mark them as refused. A managed audit hook should not count on PostToolUse to see refused calls.
 
 **Matchers:** Tool names (same as PreToolUse)
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
@@ -648,7 +702,7 @@ A PostToolUse hook that must finish longer work after an interrupt should run wi
 }
 ```
 
-`additionalContext` is injected once for the whole batch. Exit code 2 stops the agentic loop, with stderr shown to the user only. A block decision is discarded when the turn has already ended without a further model request.
+`additionalContext` is injected once for the whole batch. Exit code 2 stops the agentic loop, with stderr shown to the user only. A block decision is discarded when the turn has already ended without a further model request. Since CC 2.1.328, `tool_calls` includes most calls that were refused before they ran, without marking them as refused, while managed PostToolUse hooks no longer fire for those calls.
 
 **Use cases:** Run a single lint or type-check pass after a batch of edits, summarize a batch of reads into one context injection, halt a runaway loop after a batch fails.
 
@@ -699,7 +753,7 @@ A PostToolUse hook that must finish longer work after an interrupt should run wi
 ```
 
 - `stop_hook_active`: Whether a Stop hook is currently processing (prevents infinite recursion)
-- `background_tasks` (optional): in-flight background work — running, pending, or backgrounded — registered in this session. It lets a hook tell "the session is done" apart from "the session is paused waiting for background work to wake it". The array is empty when nothing is in flight. Values capped at 1000 characters carry an in-string `… [+N chars]` marker.
+- `background_tasks` (optional): in-flight background work — running, pending, or backgrounded — registered in this session. It lets a hook tell "the session is done" apart from "the session is paused waiting for background work to wake it". The array is empty when nothing is in flight. Values capped at 1000 characters carry an in-string `… [+N chars]` marker. Since CC 2.1.329 a Monitor's script is listed with `type: "monitor"`; before that it appeared as `shell`.
 - `session_crons` (optional): session-scoped cron tasks (CronCreate, ScheduleWakeup, `/loop`) that will wake this session later. Empty when none are scheduled. `recurring` is `false` for one-shot wakeups whose `schedule` encodes a single fire time, and `true` for tasks that re-fire on every match.
 
 **Output:**
@@ -1131,6 +1185,7 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 **Output:** The hook must return the **absolute path** to the created worktree directory.
 
 - **Command hooks:** print the path on stdout. Exit code 0 succeeds using the printed path; non-zero exit code fails. This is the only command hook where stdout is a plain path string rather than JSON.
+- **Real paths only (CC 2.1.325).** EnterWorktree refuses a returned path that goes through a symlink inside the project; print the resolved real path. Per the official hooks docs it also refuses an absolute path that contains `.` or `..` segments.
 - **HTTP hooks:** return the path via `hookSpecificOutput.worktreePath`:
 
 ```json
@@ -1492,9 +1547,9 @@ Observability only. No decision control.
 
 ## SDK Parity Notes
 
-The CLI supports all 33 events. Neither SDK types all of them, so an event that works in a `hooks.json` may have no type in the SDK you are embedding.
+The CLI supports all 34 events. Neither SDK types all of them, so an event that works in a `hooks.json` may have no type in the SDK you are embedding.
 
-**Python SDK** (`claude-agent-sdk`) types exactly 10, as the `HookEvent` union in `types.py`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, PreCompact, Notification, SubagentStart, PermissionRequest. The other 23 events are untyped there.
+**Python SDK** (`claude-agent-sdk`) types exactly 10, as the `HookEvent` union in `types.py`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, PreCompact, Notification, SubagentStart, PermissionRequest. The other 24 events are untyped there.
 
 **TypeScript SDK** (`@anthropic-ai/claude-agent-sdk`) is closer to parity and additionally types TeammateIdle, TaskCompleted, ConfigChange, Elicitation, and ElicitationResult. Check the package's own type declarations for the current union rather than assuming an event is present.
 

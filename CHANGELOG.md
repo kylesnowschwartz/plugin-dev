@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-11-28
+
+Sync with Claude Code 2.1.324-2.1.332 (the upstream changelog has no 2.1.324 entry; the entries read were 2.1.325-2.1.332). This release covers 24 Must Update items, among them a new hook event, the 17 deterministic drift findings it caused, and four Stage 2-confirmed Doc Drift Audit items. All 14 May Update items were skipped. `scripts/check-doc-drift.sh` went from 17 findings to 0. `docs/claude-code-facts.json` gained `PreSkillShellCommand` in `hook_events` and `hook_event_dispatch` (`conversation`), and `claude_code_version` moved from 2.1.323 to 2.1.332. The vendored mod reference is refreshed to Claude Code 2.1.332.
+
+### Added
+
+- **hook-development**: the `PreSkillShellCommand` hook event (CC 2.1.332), which brings the total to 34. It gets a section in `references/event-schemas.md` covering input, PreToolUse-format output, deny by exit 2, `permissionDecision: "deny"`, or `decision: "block"`, the skill still loading, `ask`/`defer`/`updatedInput` treated as deny, the `Bash|PowerShell` matcher, and the start-up dialog on CC 2.1.331 and older. It also gets an input table in `references/hook-input-schemas.md`, a row in the overview's event table, a Critical Gotcha saying PreToolUse does not see inline commands, and a place in `scripts/validate-hook-schema.sh` `VALID_EVENTS`
+- **skill-development / command-development**: cross-links from the inline `[BANG]` command docs to `PreSkillShellCommand`
+- **skill-development**: a Skills from MCP Servers section in `references/skill-loading-and-runtime.md` (beta; announced in CC 2.1.332, while the official docs require v2.1.331) listing the frontmatter fields MCP skills ignore; mcp-integration links to it
+- **skill-development / command-development**: reserved names beyond `anthropic-skills`: the `synced` folder name, `ship`/`ship-local`/`steward` where `/ship` is available, and `computer-use` on Macs with computer use on (CC 2.1.332)
+- **plugin-structure**: a `dependencies` and `optionalDependencies` section in `references/manifest-reference.md` (`optionalDependencies` CC 2.1.331; schema not yet documented upstream)
+- **plugin-structure**: `claude plugin validate` reports unsafe paths and links (CC 2.1.325); malformed `plugin.json` display fields no longer block loading (CC 2.1.326); `claude plugin install --json` `commandPrinted` and `commandFailed` (CC 2.1.330); managed `prependPlugins`/`appendPlugins` plugins count as the organization's and `pluginDigests` is deprecated (CC 2.1.325); managed HTTP hook allowlist change (CC 2.1.326); `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` in `references/headless-ci-mode.md` (CC 2.1.328)
+- **marketplace-structure**: `ref` accepts a full commit SHA (CC 2.1.325; the official reference says v2.1.324), and older clients cannot load such a pin; managed `extraKnownMarketplaces` are announced to auto-update by default on or after 2026-11-30, with `"autoUpdate": false` to opt out (CC 2.1.331)
+- **mcp-integration**: `.mcpb`/`.dxt` bundles unpack under the plugins directory (CC 2.1.325) and are deleted on uninstall (CC 2.1.326)
+- **hook-development**: managed PostToolUse hooks skip calls refused before they ran, which PostToolBatch still receives (CC 2.1.328); `background_tasks` lists Monitor scripts as `monitor` (CC 2.1.329); WorktreeCreate refuses paths through a symlink (CC 2.1.325); HTTP hooks ignore `Content-Length` and `Transfer-Encoding` headers (CC 2.1.326); `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` (CC 2.1.328)
+- **skill-development**: `claude plugin eval` keeps its deny rules over a plugin's permission hook (CC 2.1.327); `.claude/skills` inside a `--plugin-dir` plugin no longer load from a session started above it (CC 2.1.325); scheduled tasks and `/loop` ask before running a skill with `allowed-tools` or hooks (CC 2.1.325); a skill's `model` stays off subagents, forks, compaction, and `/recap` (CC 2.1.330)
+
+### Changed
+
+- **hook-development**: event counts updated from 33 to 34 across hook-development, plugin-structure, and skill-development, and the conversation-event count from 13 to 14
+- **hook-development**: `onFailure: "block"` also works on `mcp_tool` hooks (CC 2.1.328); PermissionDenied `retry: true` now tells Claude to retry only a call the user asked for (CC 2.1.331); prompt hooks accept model aliases (CC 2.1.330); `decision: "block"` holds in more cases (CC 2.1.326); PreToolUse `updatedInput` is kept in more cases when several hooks answer (CC 2.1.326)
+- **mod-development/vendor**: refreshed to Claude Code 2.1.332 by `scripts/sync-mod-api.sh`
+- **CI**: the hooks checklist in `.github/workflows/component-validation.yml` lists `PreSkillShellCommand`
+
+### Fixed
+
+- **hook-development**: Stop Patterns 2 and 6 in `references/patterns.md` were `prompt` hooks that asked the model to review the transcript and check for Write/Edit use, but a prompt hook cannot open the transcript. Both are now `agent` hooks, as `references/advanced.md` describes
+- **plugin-structure**: `references/github-actions.md` presented `--allowedTools 'Read,Grep,Glob'` as restricting a CI job to read-only tools. `--allowedTools` only auto-approves. The section now uses `--tools` (or `--disallowedTools`) and explains the difference
+- **mod-development / plugin-structure**: the hot-reload bullet said only the person can turn on a session's mods. In auto (while the classifier runs) and bypass modes, the first mod file turns them on without asking, and `dontAsk` neither asks nor loads them, per the vendored `plugin-authoring` skill
+- **agent-development / marketplace-structure**: the topic overviews called themselves "this skill"; they now say "this topic"
+
 ## [0.56.0] - 2026-11-13
 
 Sync with Claude Code 2.1.320-2.1.323 (the upstream changelog has no 2.1.320 entry; the plugin-relevant entries are in 2.1.321 and 2.1.323). This release covers 20 Must Update items, one of them a Stage 2-confirmed Doc Drift Audit contradiction. All 20 May Update items were skipped. `scripts/check-doc-drift.sh` was clean, and `docs/claude-code-facts.json` changed only in `claude_code_version` (2.1.319 to 2.1.323). The vendored mod reference is refreshed to Claude Code 2.1.323.

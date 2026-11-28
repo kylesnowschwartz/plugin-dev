@@ -88,6 +88,22 @@ When team members trust the repository folder, Claude Code automatically install
 
 When managed settings declare the same marketplace name in `extraKnownMarketplaces`, the managed source wins (CC 2.1.321): the name cannot be added from another source, and an undeclared source's saved options and secrets are set aside until `claude plugin restore-set-aside`. See `../overview.md` (Managed Marketplace Restrictions).
 
+Marketplaces in managed `extraKnownMarketplaces` are announced to auto-update by default in a release on or after November 30, 2026 (CC 2.1.331 changelog). An entry that must stay fixed can opt out with `"autoUpdate": false`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "team-tools": {
+      "source": {
+        "source": "github",
+        "repo": "company/claude-plugins"
+      },
+      "autoUpdate": false
+    }
+  }
+}
+```
+
 ### Pattern 2: Enabled Plugins List
 
 Pre-configure required plugins for a project:

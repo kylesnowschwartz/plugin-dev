@@ -38,6 +38,19 @@ Every hook receives these fields:
 
 A hook that trusts or blocks an MCP tool should key the decision on `source`, never on `name` or the `mcp__<server>__` prefix of `tool_name`, because any configuration can pick any server name. The field and its semantics were read from the CC 2.1.280 binary's hook input schemas.
 
+### PreSkillShellCommand (CC 2.1.332)
+
+| Field                | Type   | Description                                                       |
+| -------------------- | ------ | ----------------------------------------------------------------- |
+| `tool_name`          | string | Shell that runs the inline command, `Bash` or `PowerShell`; matcher field |
+| `tool_input.command` | string | The inline shell command the skill or command is about to run     |
+| `tool_use_id`        | string | Identifier for this command run                                   |
+| `command_name`       | string | Name of the skill or command being loaded                         |
+| `command_source`     | string | Where that skill or command is defined                            |
+| `invoked_by`         | string | What invoked the skill or command                                 |
+
+PreToolUse does not fire for these inline commands. Output and blocking rules are in `event-schemas.md` (PreSkillShellCommand).
+
 ### PostToolBatch
 
 | Field        | Type  | Description                                                                                                |
@@ -71,7 +84,7 @@ A hook that trusts or blocks an MCP tool should key the decision on `source`, ne
 | `agent_type`            | string  | SubagentStop | Agent name                                      |
 | `agent_transcript_path` | string  | SubagentStop | Path to subagent transcript                     |
 
-`background_tasks` and `session_crons` are both optional and both empty when there is nothing to report. Together they let a hook tell "the session is done" apart from "the session is paused waiting for background work or a scheduled wakeup". Element fields for each are in `event-schemas.md` (Stop).
+`background_tasks` and `session_crons` are both optional and both empty when there is nothing to report. Together they let a hook tell "the session is done" apart from "the session is paused waiting for background work or a scheduled wakeup". Element fields for each are in `event-schemas.md` (Stop). Since CC 2.1.329 a Monitor's script appears in `background_tasks` with type `monitor`, not `shell`.
 
 ### SubagentStart
 

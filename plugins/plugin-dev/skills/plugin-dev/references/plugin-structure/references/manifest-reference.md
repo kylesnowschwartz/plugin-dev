@@ -640,6 +640,24 @@ Since CC 2.1.323, a plugin outside its stated range is not installed, updated, o
 
 Claude Code versions before 2.1.323 do not apply the range. The official manifest reference does not list `engines` yet, so the accepted range syntax is not documented upstream; the example uses a plain `>=` bound. Test the manifest with `claude plugin validate` on the Claude Code version you target.
 
+### dependencies and optionalDependencies (CC 2.1.331)
+
+**Type**: Array
+
+`dependencies` names other plugins this plugin needs. Per the official manifest reference, each entry is `"name"`, `"name@marketplace"`, or an object `{ "name", "marketplace", "version" }`.
+
+Since CC 2.1.331, `optionalDependencies` names plugins that install along with the plugin listing them but can be disabled or uninstalled on their own. The changelog does not give its schema and the official manifest reference does not list it yet; the example assumes it takes the same entry forms as `dependencies`.
+
+```json
+{
+  "name": "my-plugin",
+  "dependencies": ["shared-utils@my-marketplace"],
+  "optionalDependencies": ["extra-formatters@my-marketplace"]
+}
+```
+
+Use `optionalDependencies` for companions the plugin works without, so users can drop them without breaking it. Since CC 2.1.331 the plugin auto-update notice names plugins it newly installs as dependencies, separately from updated plugins. Clients before CC 2.1.331 do not know the field; check it with `claude plugin validate` on the oldest version you support.
+
 ### userConfig
 
 **Type**: Object
@@ -835,6 +853,8 @@ Claude Code validates the manifest on plugin load:
 - Paths are relative with `./` prefix
 - URLs are valid (if present)
 
+**Malformed display fields no longer block loading (CC 2.1.326).** An enabled plugin that was refused for a malformed display field such as `author` or `homepage` now loads, with its hooks and MCP servers; the bad field is ignored, and `/plugin` and `claude plugin list` show a note naming it. Administrators should check the plugins they deploy, since a plugin that used to be refused now runs. Fix such fields rather than relying on the refusal.
+
 **Component validation**:
 
 - Referenced paths exist
@@ -846,6 +866,7 @@ Claude Code validates the manifest on plugin load:
 `claude plugin validate <plugin-dir>` runs these checks before any session loads the plugin:
 
 - **Component paths stay inside the plugin (CC 2.1.283).** Validation fails when an `outputStyles`, `themes`, `monitors`, or `lspServers` path (including `experimental.themes` and `experimental.monitors`) is missing or points outside the plugin directory. Earlier versions passed such plugins.
+- **Unsafe paths and links (CC 2.1.325).** Plugin loading skips, and `claude plugin validate` reports, some unsafe paths and links in a plugin's folder. Per the official docs, this covers paths that escape the plugin directory, and a linked entry inside `skills`, `agents`, or `commands` is skipped with a warning. Keep components as real files inside the plugin rather than symlinks.
 - **MCP server checks (CC 2.1.281).** For `.mcp.json` and inline `mcpServers`:
   - Errors: an entry Claude Code would silently drop when it loads the plugin; a `${user_config.KEY}` reference to an option the manifest's `userConfig` does not declare; a remote `url` that is not a valid absolute URL.
   - Warnings: an `http://` or `ws://` URL to a non-loopback host; a header value that looks like a literal credential. Move credentials into `userConfig` with `sensitive: true` or into an environment variable.

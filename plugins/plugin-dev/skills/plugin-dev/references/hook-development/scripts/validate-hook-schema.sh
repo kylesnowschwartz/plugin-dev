@@ -59,7 +59,7 @@ fi
 # Check 3: Root structure
 echo ""
 echo "Checking root structure..."
-VALID_EVENTS=("SessionStart" "Setup" "InstructionsLoaded" "SessionEnd" "UserPromptSubmit" "UserPromptExpansion" "PreToolUse" "PermissionRequest" "PermissionDenied" "PostToolUse" "PostToolUseFailure" "PostToolBatch" "Stop" "StopFailure" "MessageDisplay" "SubagentStart" "SubagentStop" "TeammateIdle" "TaskCreated" "TaskCompleted" "PreCompact" "PostCompact" "ConfigChange" "CwdChanged" "FileChanged" "DirectoryAdded" "WorktreeCreate" "WorktreeRemove" "Elicitation" "ElicitationResult" "Notification" "PreModelSwitch" "PostModelSwitch")
+VALID_EVENTS=("SessionStart" "Setup" "InstructionsLoaded" "SessionEnd" "UserPromptSubmit" "UserPromptExpansion" "PreToolUse" "PreSkillShellCommand" "PermissionRequest" "PermissionDenied" "PostToolUse" "PostToolUseFailure" "PostToolBatch" "Stop" "StopFailure" "MessageDisplay" "SubagentStart" "SubagentStop" "TeammateIdle" "TaskCreated" "TaskCompleted" "PreCompact" "PostCompact" "ConfigChange" "CwdChanged" "FileChanged" "DirectoryAdded" "WorktreeCreate" "WorktreeRemove" "Elicitation" "ElicitationResult" "Notification" "PreModelSwitch" "PostModelSwitch")
 
 for event in $(jq -r 'keys[]' "$HOOKS_FILE"); do
   found=false

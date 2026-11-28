@@ -177,6 +177,8 @@ claude -p "Continue fixing the auth bug" --resume "$SESSION_ID"
 
 Plugin state (hooks, MCP servers, skill context) reloads when resuming a session.
 
+**Deferred tool calls (CC 2.1.328).** A host can set `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` to stop `claude -p --resume` and `--continue` from running a tool call that a PreToolUse hook deferred. A plugin whose CI flow relies on `defer` followed by a resume should say so in its README, since the deferred call never runs under that setting. See `../../hook-development/references/event-schemas.md` (PreToolUse, Defer pattern).
+
 ## Plugin Design Guidelines for CI Compatibility
 
 ### 1. Test in Headless Mode
@@ -231,6 +233,8 @@ claude plugin configure my-plugin@my-marketplace --values-stdin < values.json
 ```
 
 A bundled `.mcpb` MCP server's own settings take the `<server>.<key>=<value>` form of `--config` (CC 2.1.285). See `manifest-reference.md` (userConfig).
+
+**Install command results (CC 2.1.330).** `claude plugin install --json` results carry `commandPrinted`, true when the plugin's install command wrote to stderr, and `commandFailed`, set when that command exited with an error, was killed, or timed out. A CI step can check `commandFailed` to catch a plugin whose install command broke. See `advanced-topics.md` (Machine-Readable Output).
 
 ### 5. Handle Missing Environment Gracefully
 
