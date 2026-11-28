@@ -304,8 +304,15 @@ def dispatch_class(pos, depth=0):
 
 # Every event is built exactly once as `hook_event_name:"<Event>"`, except
 # UserPromptSubmit which has a context-carrying path and a bare one.
+#
+# A hook input spreads the base fields (session id, transcript path, cwd) ahead
+# of the event name. An object that opens with `hook_event_name` carries none
+# of them: it is an event literal for another consumer, such as the scripts a
+# self-hosted runner starts, and it never reaches a hook executor.
 classes = {}
 for site in re.finditer(r'hook_event_name:"([A-Za-z]+)"', blob):
+    if blob[site.start() - 1:site.start()] == "{":
+        continue
     classes.setdefault(site.group(1), set()).add(dispatch_class(site.end()))
 
 hook_event_dispatch = {}
