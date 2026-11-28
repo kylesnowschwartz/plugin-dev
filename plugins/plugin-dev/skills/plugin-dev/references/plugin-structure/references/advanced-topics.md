@@ -11,7 +11,7 @@ Function-hook plugins, which Claude Code calls **mods**, are plugins whose hooks
 Claude Code ships the authoritative mod guidance as the `plugin-authoring` skill in the built-in plugin `cc-plugin-plugin-authoring`. Load it (the Skill tool, or `/plugin-authoring`) before writing, changing, or debugging a hooks module. `../../mod-development/overview.md` holds mod patterns, gotchas, and a vendored copy of the skill's material for one version; the skill itself is generated for the running build:
 
 - **Types for this build.** Loading the skill writes `types/claude-code.d.ts` into the skill's extracted directory: every event's input and result, every `$` method with its doc comment, and every element's props. Once a mod has loaded, `<mod folder>/.claude-plugin/types/` holds the same declarations plus a `tsconfig.json` for `tsc -p <mod folder>`.
-- **Hot reload.** Loading the skill is what starts Claude Code's watch on the session's mods folder. The first file written there asks the user whether to enable hot reloading for the session; only the user can answer. Without the skill loaded, Claude Code does not watch the folder, and a new mod loads only through `claude --plugin-dir <folder>`. Headless sessions are the exception since CC 2.1.321: they reload mods in `.claude/skills` when their files change, and `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off. (The official env-vars page still describes `CLAUDE_CODE_PLUGIN_DIR_WATCH` as off by default in non-interactive sessions; the 2.1.321 changelog and the vendored `reference.md` describe the new default.)
+- **Hot reload.** Loading the skill is what starts Claude Code's watch on the session's mods folder. In auto mode while its classifier runs, and in bypass mode, the first file written there turns the session's mods on without asking, unless the user declined earlier; `dontAsk` mode neither asks nor loads them. In any other mode, that write asks the user once, and only the user can answer. Without the skill loaded, Claude Code does not watch the folder, and a new mod loads only through `claude --plugin-dir <folder>`. Headless sessions are the exception since CC 2.1.321: they reload mods in `.claude/skills` when their files change, and `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off. (The official env-vars page still describes `CLAUDE_CODE_PLUGIN_DIR_WATCH` as off by default in non-interactive sessions; the 2.1.321 changelog and the vendored `reference.md` describe the new default.)
 - **Working examples.** The skill's `examples/` folder holds complete modules for a pane, a band above the prompt, and a tool-call hook, each of which validates and type-checks on that build.
 - **The long form.** The skill's `reference.md` covers the full event list, `ui.render`, `$.state` contracts, `session.append`, the `.catch` pattern for guarding hooks, dispatch time budgets, `$.tool.register` and `$.agent.register`, `claude plugin test`, and sharing a mod through a marketplace.
 
@@ -394,7 +394,7 @@ claude plugin install my-plugin@my-marketplace --json
 }
 ```
 
-On failure the object carries a `failureCode` alongside `outcome`. Because only the **last** line is guaranteed to be the JSON object, parse it with `tail -n 1` rather than feeding the whole stream to `jq`:
+On failure the object carries a `failureCode` alongside `outcome`. Since CC 2.1.330, `install` results also carry `commandPrinted`, true when the plugin's install command wrote to stderr, and `commandFailed`, set when that command exited with an error, was killed, or timed out. Because only the **last** line is guaranteed to be the JSON object, parse it with `tail -n 1` rather than feeding the whole stream to `jq`:
 
 ```bash
 claude plugin install my-plugin@my-marketplace --json | tail -n 1 | jq -r '.outcome'
@@ -515,6 +515,10 @@ Organizations can use managed settings to:
 
 **Tampered settings cache (CC 2.1.295):** a tampered cache of server-managed settings could make a person's own plugin count as organization-managed. Since CC 2.1.295 it no longer does, so organization-managed status comes only from the organization's real settings.
 
+**`prependPlugins` and `appendPlugins` (CC 2.1.325):** plugins of a remote marketplace that managed settings declare, enable, and list in `prependPlugins` or `appendPlugins` now count as the organization's. `pluginDigests` is deprecated and ignored, so managed settings that pinned plugins by digest no longer enforce that pin.
+
+**Malformed display fields (CC 2.1.326):** enabled plugins that were refused for a malformed `plugin.json` display field, such as `author` or `homepage`, now load with their hooks and MCP servers. Administrators should check the plugins they deploy. See `manifest-reference.md` (Manifest Validation).
+
 ### Enterprise Hook and Permission Control
 
 Managed settings can also restrict hook and permission rule sources:
@@ -531,6 +535,8 @@ Managed settings can also restrict hook and permission rule sources:
 **Claude Desktop path-mounted plugins (CC 2.1.305).** Plugins that Claude Desktop mounts by path (host-delivered `--plugin-dir` plugins) no longer keep their `allowed-tools` when the organization's own managed settings set `allowManagedPermissionRulesOnly`.
 
 **Plugins-only hooks policy (CC 2.1.304).** Under a policy that allows hooks from plugins only, a skill used in the main conversation whose hooks are kept out no longer gets its `allowed-tools`. A skill that pairs guard hooks with pre-approved tools loses both under such a policy.
+
+**HTTP hook allowlists (CC 2.1.326).** The changelog says CC 2.1.326 changed how `allowedHttpHookUrls` and `httpHookAllowedEnvVars` apply to hooks from managed settings, without describing the new rule. An organization that ships managed HTTP hooks should re-test them against its allowlists after upgrading.
 
 **Plugin developer implications:**
 
@@ -647,6 +653,8 @@ monorepo/
 - Nested `.claude/` directories allow project-specific overrides of plugin behavior
 - Monorepos can have different configurations per workspace without conflicts
 
+**`--plugin-dir` plugins (CC 2.1.325):** `.claude/skills` folders inside a plugin loaded with `--plugin-dir` no longer load from a session started in a folder above the plugin. When testing a plugin or mod that keeps skills in `.claude/skills`, start Claude Code in the plugin folder.
+
 ## Caching Details
 
 ### What Gets Cached and Invalidation
@@ -665,7 +673,7 @@ Cached content refreshes when:
 
 ### Dependency Auto-Install (CC 2.1.116)
 
-`/reload-plugins` and background plugin auto-update now auto-install missing plugin dependencies from marketplaces you've already added. If a plugin declares dependencies on other plugins, they will be fetched automatically during refresh or auto-update cycles.
+`/reload-plugins` and background plugin auto-update now auto-install missing plugin dependencies from marketplaces you've already added. If a plugin declares dependencies on other plugins, they will be fetched automatically during refresh or auto-update cycles. Since CC 2.1.331 a manifest can also list `optionalDependencies`, plugins that install along with it but can be disabled or uninstalled on their own; see `manifest-reference.md` (dependencies and optionalDependencies).
 
 **Dependencies added in a new version (CC 2.1.319).** `claude plugin update`, the `/plugin` "Update now" action, and background auto-update install a dependency that the new plugin version adds. Before CC 2.1.319 none of the three installed it. The official dependencies docs still describe a manual update as `claude plugin update` followed by `/reload-plugins`, so on older versions, and when in doubt, tell users to run `/reload-plugins` after updating a plugin whose new version adds a dependency.
 

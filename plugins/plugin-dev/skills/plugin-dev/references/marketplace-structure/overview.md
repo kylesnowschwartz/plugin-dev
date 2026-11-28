@@ -1,7 +1,7 @@
 
 # Marketplace Structure
 
-A plugin marketplace is a catalog of available plugins that enables centralized discovery, version management, and distribution. This skill covers creating and maintaining marketplaces for team or community plugin distribution.
+A plugin marketplace is a catalog of available plugins that enables centralized discovery, version management, and distribution. This topic covers creating and maintaining marketplaces for team or community plugin distribution.
 
 ## Overview
 
@@ -188,7 +188,7 @@ Lock plugins to exact versions for reproducibility:
 }
 ```
 
-- `ref` — Branch, tag, or commit reference
+- `ref` — Branch, tag, or (CC 2.1.325) the full SHA of a commit on a branch or tag. Clients older than CC 2.1.325 cannot clone a SHA pin, so the marketplace stops loading for them; the official reference gives v2.1.324 as the minimum, a version with no release notes. See `references/schema-reference.md`
 - `sha` — Exact commit SHA for integrity verification
 
 ### Host Pattern Sources
@@ -257,6 +257,10 @@ Organizations can restrict plugin sources via managed settings:
 - `extraKnownMarketplaces` — Add organization-approved marketplace URLs in managed settings
 
 **Managed `extraKnownMarketplaces` take over their names (CC 2.1.321).** A marketplace name declared in managed `extraKnownMarketplaces` cannot be added from another source, an entry with that name from elsewhere is hidden, and the plugins the declared marketplace lists are reinstalled from it. When the take-over replaces a marketplace the user added from an undeclared source, its saved data is set aside for `cleanupPeriodDays`, and its plugin options and secrets are kept until the user runs `claude plugin restore-set-aside`. A plugin published under a marketplace name that an organization also declares therefore comes from the organization's source for its users, and options set against the old source do not carry over automatically.
+
+**Managed marketplaces will auto-update by default (announced in CC 2.1.331).** The CC 2.1.331 changelog announces that in a release on or after November 30, 2026, marketplaces in managed `extraKnownMarketplaces` will auto-update by default. To opt one out, set `"autoUpdate": false` on its entry. Since CC 2.1.329, `/status` has a "Marketplace auto-update" row that names managed marketplaces that get no automatic updates, and why. This is an announced default, not current behavior as of CC 2.1.332.
+
+**`prependPlugins`, `appendPlugins`, and `pluginDigests` (CC 2.1.325).** Plugins of a remote marketplace that managed settings declare, enable, and list in `prependPlugins` or `appendPlugins` count as the organization's. `pluginDigests` is deprecated and ignored.
 
 ### Organization Plugin Blocking (CC 2.1.85)
 

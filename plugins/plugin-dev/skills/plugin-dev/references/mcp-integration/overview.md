@@ -34,6 +34,8 @@ The server name `workspace` is reserved by Claude Code. Do not use `"workspace"`
 
 **`anthropic-skills` lists no skills or prompts (CC 2.1.282).** An MCP server configured under the name `anthropic-skills` still exposes its tools, but Claude Code lists none of its skills or prompts. Rename the server to list them again. CC 2.1.282 applied the same rule to `claude-ai`, and CC 2.1.283 reverted that, so a `claude-ai` server lists its skills and prompts normally.
 
+**Servers can provide skills (beta, CC 2.1.332).** An MCP server's skills show as `server:skill` in the `/` menu. The changelog announces this in CC 2.1.332; the official skills page says it requires v2.1.331 or later. MCP skills ignore many skill frontmatter fields, including `allowed-tools`, `hooks`, and `model`, and do not run inline `[BANG]` commands. Full list: `../skill-development/references/skill-loading-and-runtime.md` (Skills from MCP Servers).
+
 ## MCP Server Configuration Methods
 
 Plugins can bundle MCP servers in two ways:
@@ -283,6 +285,8 @@ claude plugin install my-plugin@my-marketplace --config my-server.api_url=https:
 ```
 
 A key without a dot still sets the plugin's own `userConfig` option. Before CC 2.1.285, a bundled `.mcpb` server that still needed configuration was skipped silently. Now `/plugin`, the install message, and `claude plugin install` report it and point to Configure.
+
+**Where bundles unpack (CC 2.1.325-2.1.326).** Since CC 2.1.325, plugin MCP bundles (`.mcpb`, `.dxt`) unpack under the plugins directory (`mcpb/` under the plugins root, per the official manifest reference) rather than into `.mcpb-cache` inside the plugin's folder, so plugins in read-only folders load. A bundle fetched by URL downloads again once after the upgrade. The official docs date this change to v2.1.324, a version with no release notes. Since CC 2.1.326, uninstalling a plugin also deletes the files extracted from its bundles, unless another plugin uses the same bundle. Do not ship or reference a `.mcpb-cache` folder in the plugin.
 
 Full authentication patterns (OAuth 2.0 with PKCE, bearer tokens, API keys, custom/dynamic headers, mTLS, JWT, HMAC, multi-tenancy) live in `references/authentication.md`. Organization-level `allowedMcpServers`/`deniedMcpServers` governance controls are documented in `references/operations.md`.
 

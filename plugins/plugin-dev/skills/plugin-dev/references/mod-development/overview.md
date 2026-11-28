@@ -7,7 +7,7 @@ A **mod** is a Claude Code plugin whose hooks are TypeScript functions instead o
 Before writing or debugging a hooks module, load Claude Code's built-in `plugin-authoring` skill (the Skill tool, or `/plugin-authoring`). Loading it does two things that this reference cannot:
 
 - **It writes the API types for the running build** into the skill's extracted folder. Once a mod has loaded, `<mod folder>/.claude-plugin/types/` holds the same, with a `tsconfig.json` for `tsc -p <mod folder>`.
-- **It starts hot reload.** Claude Code watches the session's mods folder only after the skill loads. The first file written there asks the person once to turn on the session's mods; only the person can answer. Edits reload when the turn ends. Since CC 2.1.321, headless sessions also reload mods in `.claude/skills` when their files change; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
+- **It starts hot reload.** Claude Code watches the session's mods folder only after the skill loads. In auto mode while its classifier runs, and in bypass mode, the first file written there turns the mods on without asking anyone, unless the person declined earlier; `dontAsk` mode neither asks nor loads them. In any other mode, that first write asks the person once to turn on the session's mods, and only the person can answer. Edits reload when the turn ends. Since CC 2.1.321, headless sessions also reload mods in `.claude/skills` when their files change; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
 
 Use this reference for what the built-in skill does not have: patterns that worked, gotchas, and when to choose a mod.
 

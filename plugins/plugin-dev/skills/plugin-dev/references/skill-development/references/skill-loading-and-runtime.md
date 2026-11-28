@@ -81,7 +81,15 @@ This ordering governs **name collisions only**. It is not the same as the rule t
 - MCP servers configured under the name `anthropic-skills` list no skills or prompts, though their tools still work.
 - `Skill(anthropic-skills:*)` allow rules cover only skills synced from claude.ai, not plugins or other skills that merely use the name. Since CC 2.1.283, a `Skill(anthropic-skills:<name>)` deny rule also blocks that skill when Claude Desktop delivers it as a plugin.
 
-CC 2.1.282 reserved `claude-ai` the same way; CC 2.1.283 reverted that. Skills, commands, workflows, and MCP servers named `claude-ai` load normally again, and `Skill(claude-ai:*)` rules are ordinary prefix rules. The CC 2.1.283 binary's reserved list is `anthropic-skills` alone.
+CC 2.1.282 reserved `claude-ai` the same way; CC 2.1.283 reverted that. Skills, commands, workflows, and MCP servers named `claude-ai` load normally again, and `Skill(claude-ai:*)` rules are ordinary prefix rules.
+
+**Other reserved names.** Besides the `anthropic-skills` namespace, three further mechanisms keep a skill or command of a given name from loading:
+
+- **`synced`** is reserved as a skill folder name, in any capitalization, in the enterprise, personal, and project skill locations. Claude Code keeps downloaded claude.ai skills in `~/.claude/skills/synced/` (official skills docs). This is separate from the marketplace `synced` source-name rule in `../../marketplace-structure/overview.md`.
+- **`ship`, `ship-local`, and `steward`**: where `/ship` is available, a user skill or command with one of these names does not load, because the bundled `/ship` or `/steward` takes precedence. Claude Code shows the notice "A custom `/<name>` isn't loaded, because Claude Code has a built-in command of that name. To use the custom one, rename it, then restart Claude Code." (official skills docs; system prompts 2.1.331).
+- **`computer-use` (CC 2.1.332)**: on Macs with computer use turned on, a skill or command named `computer-use` stops loading, and a start-up notice says to rename it. This comes from the changelog; the official skills page does not list it yet.
+
+Give plugin skills and commands distinctive names so none of these rules applies.
 
 **`Skill(skill:<name>)` deny rules match aliases (CC 2.1.283).** A deny rule of the form `Skill(skill:<name>)` now also matches the skill's alias and display name, not only its canonical name. A deny written against any of those names blocks the skill.
 
@@ -96,6 +104,8 @@ Skills can be organized in nested directories within `.claude/skills/`. When wor
 **With the Bash sandbox on (CC 2.1.319):** skills in `.claude/skills` folders below the starting folder load only if Claude Code starts in that folder or the user runs `/cd` there. Working on files there is not enough. A plugin or project that relies on nested skills should say so for users who run with the sandbox on.
 
 **Not inside `~/.claude/plugins` (CC 2.1.321):** `.claude/skills` folders inside `~/.claude/plugins` no longer load when Claude works on files there. So when Claude reads or edits an installed plugin's files, a `.claude/skills` folder the plugin carries (for example, maintainer tooling committed beside the plugin) is not picked up as nested skills. Ship user-facing skills under the plugin's `skills/` directory, which loads through the plugin, not through nested discovery.
+
+**Not from above a `--plugin-dir` plugin (CC 2.1.325):** `.claude/skills` folders inside a plugin loaded with `--plugin-dir` no longer load from a session started in a folder above the plugin. To test such skills, start Claude Code in the plugin folder itself. Skills under the plugin's `skills/` directory are unaffected.
 
 **Collision handling:** When the same skill name exists in multiple nested directories, the skill displays as `<dir>:<name>` format (e.g., `apps/web:deploy`). This prevents name collisions while maintaining clarity about which skill is which. Skills from `--add-dir` directories get the same `<folder>:<name>` form when their name clashes (CC 2.1.309; see Skill Precedence above).
 
@@ -141,6 +151,12 @@ Skills in `.claude/skills/` directories now load automatically without marketpla
 3. Skill is immediately available — no install step required
 
 This streamlines local plugin development and testing. Skills loaded this way follow the standard precedence rules.
+
+## Skills from MCP Servers (Beta, CC 2.1.332)
+
+MCP servers can provide skills (beta). The changelog announces this in CC 2.1.332; the official skills page says it requires Claude Code v2.1.331 or later. An MCP skill shows as `server:skill` in the `/` menu, while other skills keep their names.
+
+Per the official skills page, MCP skills ignore these frontmatter fields: `allowed-tools`, `disallowed-tools`, `hooks`, `model`, `effort`, `context`, `agent`, `background`, `shell`, `paths`, and `metadata`. Inline `[BANG]` commands do not run in them. A skill that depends on any of those fields, or on load-time shell context, belongs in a plugin's `skills/` directory rather than behind an MCP server.
 
 ## Verify Skill Auto-Persistence (CC 2.1.200)
 
@@ -281,6 +297,8 @@ Recent commits:
 **Security note:** Commands execute in the user's environment. Only use trusted commands.
 
 **Permission handling in auto mode (CC 2.1.271):** A skill's or slash command's inline `[BANG]` commands are no longer routed through the auto-mode safety classifier. They follow **default-mode permission rules**: an allow rule runs them, a deny rule blocks them, and a command no rule decides runs as a reviewed tool call. The `autoMode.classifyAllShell` setting does not change this. Gate inline commands with ordinary `permissions.allow` entries — for example `Bash(git status:*)` — rather than relying on the classifier to judge them.
+
+**Hooks on inline commands (CC 2.1.332):** PreToolUse hooks do not fire for the inline commands a skill runs as it loads. To log or refuse the ones that pass the permission check, use a `PreSkillShellCommand` hook. A refused command does not run, but the skill still loads, so write the skill to read sensibly when an inline command's output is missing. See `../../hook-development/references/event-schemas.md` (PreSkillShellCommand).
 
 **Disable shell execution (CC 2.1.91):** Organizations can disable inline shell execution in skills, custom slash commands, and plugin commands via the `disableSkillShellExecution` setting. When enabled, `[BANG]`command`` blocks are not executed. Design skills to work gracefully when shell execution is unavailable.
 
@@ -466,6 +484,8 @@ Graders also accept `weight` (relative contribution to the score) and `arm` (whi
 **Reports.** Results land in `<eval dir>/results/`. `--json [path]` prints the full machine-readable result; a self-contained HTML report (scores, prompts, grader verdicts) can be written to a path of your choosing.
 
 **Git 2.31 or later (CC 2.1.283).** When git is installed, `claude plugin eval` requires git 2.31 or later. Older git ignores `GIT_CONFIG_COUNT`, so before CC 2.1.283 an eval could stop before running any case; a run on older git is now refused with a message naming the version. Upgrade git on CI runners that pin an old distribution package.
+
+**Permission hooks cannot override the eval's deny rules (CC 2.1.327).** The eval keeps its own deny rules over a plugin's permission hook, such as a PermissionRequest or PreToolUse hook that approves calls, and the report flags calls the hook let through. A plugin that ships an approving permission hook may score differently than before this release.
 
 **Keeping tools out of a run (CC 2.1.299).** `--disallow-tools` on the command line, or a `disallowed_tools` key in a case, keeps specific built-in tools, such as Agent, out of eval runs. It is the counterpart to `allowed_tools`.
 

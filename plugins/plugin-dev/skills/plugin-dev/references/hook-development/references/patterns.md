@@ -37,14 +37,16 @@ Ensure tests run before stopping:
       "matcher": "*",
       "hooks": [
         {
-          "type": "prompt",
-          "prompt": "Review transcript. If code was modified (Write/Edit tools used), verify tests were executed. If no tests were run, block with reason 'Tests must be run after code changes'."
+          "type": "agent",
+          "prompt": "The hook input is in $ARGUMENTS. Read the transcript file named by its transcript_path field. If code was modified (Write or Edit tools used), check that tests were run after the last change. Answer not ok, with the reason 'Tests must be run after code changes', if code was modified and no tests ran; otherwise answer ok."
         }
       ]
     }
   ]
 }
 ```
+
+This is an `agent` hook because seeing which tools ran means reading the transcript file. A `prompt` hook gets only the hook input JSON, which holds `transcript_path` as a string and no tool history, so it cannot tell whether Write, Edit, or a test command ran (`advanced.md`, Context-Aware Prompt Hooks).
 
 **Use for:** Enforcing quality standards and preventing incomplete work.
 
@@ -141,14 +143,16 @@ Ensure project builds after code changes:
       "matcher": "*",
       "hooks": [
         {
-          "type": "prompt",
-          "prompt": "Check if code was modified. If Write/Edit tools were used, verify the project was built (npm run build, cargo build, etc). If not built, block and request build."
+          "type": "agent",
+          "prompt": "The hook input is in $ARGUMENTS. Read the transcript file named by its transcript_path field. If code was modified (Write or Edit tools used), check that the project was built after the last change (npm run build, cargo build, etc). Answer not ok, asking for a build, if code was modified and no build ran; otherwise answer ok."
         }
       ]
     }
   ]
 }
 ```
+
+Like Pattern 2, this needs an `agent` hook to read the transcript; a `prompt` hook cannot open it.
 
 **Use for:** Catching build errors before committing or stopping work.
 

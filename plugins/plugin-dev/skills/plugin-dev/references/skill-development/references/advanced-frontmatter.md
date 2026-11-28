@@ -67,6 +67,8 @@ When specified, the listed tools run without a permission prompt. Unlisted tools
 
 **Scoped to the invoking turn (CC 2.1.292):** the `allowed-tools` grant from a skill or slash command lasts for the turn that invoked it. Before CC 2.1.292, leaving auto mode or plan mode partway through that turn made the rule come back in a later turn. A skill that needs the same tools again should be invoked again rather than relying on a carried-over grant.
 
+**Scheduled tasks and `/loop` ask first (CC 2.1.325):** a scheduled task or `/loop` now asks before running a skill that declares `allowed-tools` or hooks. To let it run unattended, add `Skill(name)` to `permissions.allow`. The same release fixed a slash command's `allowed-tools` grants reaching background agents woken during or after its turn; the grant now stays with the invoking turn.
+
 **Dropped in `-p` runs before CC 2.1.295:** when the Skill tool finished before the response stream ended, the skill's `allowed-tools` and `effort` were dropped, which denied the skill's Bash commands in `-p` runs. A headless pipeline on an older version that sees a skill's pre-approved Bash calls denied is likely hitting this.
 
 **Managed `allowManagedPermissionRulesOnly` (CC 2.1.282):** when an organization enables this managed setting, repository, user, and `--add-dir` skills and commands, and skills-directory plugin manifests, no longer pre-approve their own tools through `allowed-tools`. Their tool calls follow the managed permission rules instead. Since CC 2.1.284 the same applies to plugins from marketplaces, claude.ai, and npm: only plugins from an official Anthropic source, or a source that managed settings vouch for, keep `allowed-tools` pre-approval. Deny and ask rules still apply to all of them. Since CC 2.1.305, plugins that Claude Desktop mounts by path (host-delivered `--plugin-dir` plugins) also lose `allowed-tools` when the organization's managed settings set `allowManagedPermissionRulesOnly`. Do not rely on `allowed-tools` alone for a skill that must run unattended in such an organization. See `../../plugin-structure/references/advanced-topics.md` (Enterprise Hook and Permission Control).
@@ -272,6 +274,7 @@ model: haiku
 - Shorthand names (`sonnet`, `opus`, `haiku`) resolve to the current default version of each family. Since CC 2.1.293, `haiku` resolves to Claude Haiku 5.5 (`claude-haiku-5-5`) on the Anthropic API. Pin `claude-haiku-4-5` if a skill depends on Haiku 4.5 behavior
 - The `model` field is shared with commands (same syntax and behavior)
 - When `context: fork` is set, the model applies to the forked subagent
+- **The model stays with the skill (CC 2.1.330).** When Claude runs a skill that sets `model`, other than a `context: fork` skill, subagents, forks, compaction, and `/recap` stay on the session's model. Before CC 2.1.330 they could pick up the skill's model. Per the official skills docs, the session keeps its model when Claude runs the skill
 
 ## hooks (Scoped Hooks)
 
@@ -306,7 +309,7 @@ hooks:
 
 ### Supported Events
 
-All 33 hook events register in frontmatter scope; the loader applies no allowlist. What limits a skill's frontmatter hooks is **lifetime**, not the event list — a hook exists only while the skill is loaded. In practice three events do the work:
+All 34 hook events register in frontmatter scope; the loader applies no allowlist. What limits a skill's frontmatter hooks is **lifetime**, not the event list — a hook exists only while the skill is loaded. In practice three events do the work:
 
 | Event         | Purpose                                          |
 | ------------- | ------------------------------------------------ |
@@ -320,14 +323,14 @@ Session-lifecycle events (`SessionStart`, `Notification`) register without error
 
 **`once` hooks are per skill (CC 2.1.304):** before CC 2.1.304, a skill's `once` hook also removed another skill's identical hook after it ran, so the second skill's hook never fired.
 
-`UserPromptSubmit` in a skill's own frontmatter has defined timing since CC 2.1.299: it first runs on the prompt after the one that invokes the skill, and never sees the invoking prompt. It fires on later prompts only while the skill stays active. To gate or annotate the prompt that invokes the skill, declare the hook in `hooks/hooks.json`; UserPromptSubmit runs there before the skill expands (CC 2.1.299), so a block also stops the skill's inline shell commands.
+`UserPromptSubmit` in a skill's own frontmatter has defined timing since CC 2.1.299: it first runs on the prompt after the one that invokes the skill, and never sees the invoking prompt. It fires on later prompts only while the skill stays active. To gate or annotate the prompt that invokes the skill, declare the hook in `hooks/hooks.json`; UserPromptSubmit runs there before the skill expands (CC 2.1.299), so a block also stops the skill's inline shell commands. PreToolUse never sees those inline commands; to log or refuse them one at a time, use a `PreSkillShellCommand` hook (CC 2.1.332) in `hooks/hooks.json` or settings. See `../../hook-development/references/event-schemas.md` (PreSkillShellCommand).
 
 ### Comparison with hooks.json
 
 | Aspect   | `hooks.json`                               | Frontmatter `hooks`                              |
 | -------- | ------------------------------------------ | ------------------------------------------------ |
 | Scope    | Global (always active when plugin enabled) | Skill-specific (active only during skill use)    |
-| Events   | All 33 hook events                         | All 33; only ones firing while loaded are useful |
+| Events   | All 34 hook events                         | All 34; only ones firing while loaded are useful |
 | Location | `hooks/hooks.json` file                    | YAML frontmatter in SKILL.md                     |
 | Use case | Plugin-wide validation, logging            | Skill-specific safety checks                     |
 

@@ -191,10 +191,12 @@ jobs:
 ### Restrict Tool Access
 
 ```yaml
-claude_args: "--allowedTools 'Read,Grep,Glob'"
+claude_args: "--tools 'Read,Grep,Glob'"
 ```
 
-Read-only tools prevent expensive write/execute loops.
+`--tools` limits the built-in tools the session has, and `--disallowedTools` removes specific tools; either one restricts the job. Read-only tools prevent expensive write/execute loops.
+
+Do not use `--allowedTools` for this. It only auto-approves the listed tools, as `headless-ci-mode.md` (Permission Control) describes; tools left off the list stay callable, and under auto mode the classifier decides them, so a job given `--allowedTools 'Read,Grep,Glob'` can still write files and run commands.
 
 ## Plugin Design for CI
 

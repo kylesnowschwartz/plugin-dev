@@ -729,7 +729,7 @@ hooks:
 
 ### Supported Events
 
-All 33 hook events are accepted in frontmatter scope — the loader registers every event it finds, with no allowlist. What limits frontmatter hooks is **lifetime**, not the event list: a frontmatter hook is registered when the component becomes active and torn down when it finishes, so an event that fires outside that window never reaches it.
+All 34 hook events are accepted in frontmatter scope — the loader registers every event it finds, with no allowlist. What limits frontmatter hooks is **lifetime**, not the event list: a frontmatter hook is registered when the component becomes active and torn down when it finishes, so an event that fires outside that window never reaches it.
 
 In practice three events do the work:
 
@@ -750,7 +750,7 @@ A skill's own `UserPromptSubmit` hook has defined timing since CC 2.1.299: it fi
 | Aspect         | `hooks.json`                               | Frontmatter `hooks`                                      |
 | -------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Scope          | Global (always active when plugin enabled) | Component-specific (active only during use)              |
-| Events         | All 33 hook events                         | All 33; only ones firing during the component's lifetime |
+| Events         | All 34 hook events                         | All 34; only ones firing during the component's lifetime |
 | Location       | `hooks/hooks.json` file                    | YAML frontmatter in SKILL.md or agent .md                |
 | Merge behavior | Merges with user/project hooks             | Merges with global hooks during component lifecycle      |
 
@@ -806,7 +806,7 @@ While `command` hooks execute bash scripts and `prompt` hooks evaluate a single 
 
 ### Supported Events
 
-Agent hooks — like prompt hooks — need a live conversation to run in, and 20 of the 33 events are dispatched without one, leaving 13 that accept them. Registering an agent or prompt hook on one of those events fails at dispatch with either
+Agent hooks — like prompt hooks — need a live conversation to run in, and 20 of the 34 events are dispatched without one, leaving 14 that accept them. Registering an agent or prompt hook on one of those events fails at dispatch with either
 
 - `agent-type hooks are not supported for <event> events (no conversation context is available). Use a command-type hook instead.`, or
 - `Agent stop hooks are not yet supported outside REPL`
@@ -879,6 +879,8 @@ Each hook entry in a matcher group supports these fields:
 
 - `args`: Array of command arguments for exec-form spawning (CC 2.1.139). When provided, the command is executed directly without shell interpolation, which is safer for hooks that pass user-controlled data. Example: `"args": ["${CLAUDE_PLUGIN_ROOT}/scripts/check.sh", "--config", "${user_config.CONFIG_PATH}"]`. Each element is passed exactly as written, so a bare `$VAR` stays literal; only `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`, `${CLAUDE_PROJECT_DIR}`, and `${user_config.KEY}` (sensitive values included) are substituted. Read tool input such as a file path from the hook's stdin JSON. The `command` field becomes the executable path when `args` is present.
 - `timeout`: Max execution time in seconds. Defaults vary by type — command/http/mcp_tool 600s, prompt 30s, agent 60s. UserPromptSubmit lowers the command/http/mcp_tool default to 30s; MessageDisplay lowers it to 10s. Since CC 2.1.312, a `timeout` under 1 second counts as 1 second.
+- `model`: Prompt hooks accept model aliases such as `haiku` or `sonnet` since CC 2.1.330. For agent hooks, see `model` under [Agent Hook Type](#agent-hook-type).
+- `headers`: Since CC 2.1.326, HTTP hooks ignore `Content-Length` and `Transfer-Encoding` here; the request's length comes from its body. The same release changed how the managed `allowedHttpHookUrls` and `httpHookAllowedEnvVars` settings apply to hooks from managed settings; the changelog does not say how.
 
 For the `if` field, see the [Declarative `if` Field](#declarative-if-field-cc-2185) section above. Beyond these, hook handlers support additional fields:
 
@@ -916,11 +918,11 @@ Display text shown in the UI while the hook is executing. Helps users understand
 }
 ```
 
-Decides what a failure of the hook does (CC 2.1.295, command and HTTP hooks). A failure is a hook that could not start (a missing script or plugin directory), timed out, exited with a code other than 0 or 2, or printed JSON that is invalid or fails validation. The CC 2.1.296 binary reports an HTTP hook's non-2xx response as the same kind of non-blocking error, so `"block"` turns it into a block too.
+Decides what a failure of the hook does (CC 2.1.295 for command and HTTP hooks; CC 2.1.328 for `mcp_tool` hooks, where a hook whose MCP call fails then blocks the action). A failure is a hook that could not start (a missing script or plugin directory), timed out, exited with a code other than 0 or 2, or printed JSON that is invalid or fails validation. The CC 2.1.296 binary reports an HTTP hook's non-2xx response as the same kind of non-blocking error, so `"block"` turns it into a block too.
 
 - `"continue"` (default): the failure is reported and the action goes ahead. This is how hooks behaved before CC 2.1.295, so a guard hook fails open.
-- `"block"`: the failure counts as exit code 2, so the action the event guards is blocked: a tool call, a permission request, or a prompt.
-- Ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle.
+- `"block"`: the failure counts as exit code 2, so the action the event guards is blocked: a tool call, a permission request, or a prompt. Per the official hooks docs, on PermissionRequest `"block"` denies the request.
+- Ignored for async (background) command hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle.
 
 Use `"block"` on security guards, such as a PreToolUse hook that vets Bash commands, where a broken or slow script should stop the call rather than wave it through. Keep the default for logging, formatting, and notification hooks, where a failure should not stop work. Older Claude Code versions do not have this field, so a guard that must fail closed there has to catch its own errors and exit 2.
 
@@ -930,7 +932,7 @@ Use `"block"` on security guards, such as a PreToolUse hook that vets Bash comma
 
 ## Event-Specific Matchers
 
-Matchers filter which registered hooks run for an occurrence of an event. Each event names one input field to match against; **which field, and which values it accepts, is documented on that event's Matchers line in `event-schemas.md`**, which covers all 33 events. This section covers only the syntax that applies once you know what an event matches on.
+Matchers filter which registered hooks run for an occurrence of an event. Each event names one input field to match against; **which field, and which values it accepts, is documented on that event's Matchers line in `event-schemas.md`**, which covers all 34 events. This section covers only the syntax that applies once you know what an event matches on.
 
 - **Tool-name matching is a case-sensitive regular expression, not a glob.** `"Write"` matches exactly; `"mcp__.*__delete.*"` needs the `.*`, because `"mcp__*__delete*"` is not a pattern this accepts.
 - **Alternate with a pipe, never a comma.** `"Bash|PowerShell"` matches either. `"Bash,PowerShell"` silently never fires (CC 2.1.191).
@@ -960,11 +962,11 @@ Different hook events support different output formats for controlling Claude's 
 
 - `permissionDecision`: `allow` (proceed), `deny` (block), `ask` (prompt user), `defer` (CC 2.1.89 — suspend the tool call rather than running it)
 - Managed-settings PreToolUse hooks that deny a call with `"continue": false`, and managed `prompt` hooks that block one, end the turn since CC 2.1.296. Before that the call was refused but the turn went on
-- `defer` is **not** a pass-through. The call does not run; it is recorded as deferred and the session can be resumed later with `-p --resume`. Deferral is unsupported for calls served to a cloud session, which fail with "deferred this call … so nothing ran". See [event-schemas.md](event-schemas.md) for the headless deferral flow
+- `defer` is **not** a pass-through. The call does not run; it is recorded as deferred and the session can be resumed later with `-p --resume`. Deferral is unsupported for calls served to a cloud session, which fail with "deferred this call … so nothing ran". See [event-schemas.md](event-schemas.md) for the headless deferral flow. Since CC 2.1.328 a host can set `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` so that `claude -p --resume` and `--continue` do not run a deferred call, so a resume is not guaranteed to run it
 - `ask` depends on the session being interactive: an interactive session shows `Hook PreToolUse:<Tool> requires confirmation ... [plugin:<name>]`, while headless runs (`claude -p`) have no one to prompt and treat the same `ask` as a block, surfacing the reason to the model. The prompt names the hook's source, `[plugin:<name>]` for a plugin hook or `[skill]` for a skill-scoped hook; before CC 2.1.301 that label could be missing
 - `allow` does not skip every prompt. Since CC 2.1.292 (a security fix), a PreToolUse `allow`, like auto mode, no longer bypasses the permission prompt for file reads from network (UNC) paths
 - `allow` does not lift plan mode. Since CC 2.1.299, a write that a PreToolUse hook (or a mod's `tool.check` hook) allows, whether an MCP tool's, a file's, or a shell command's, still does not run in plan mode. Before CC 2.1.299 such a write ran despite plan mode's read-only restriction
-- `updatedInput`: Optionally modify tool parameters before execution. The rewritten input is checked against permission rules and safety checks; CC 2.1.290 fixed cases where some were not applied after a rewrite, so a rewrite cannot carry a call past a deny rule. Since CC 2.1.300 it is also validated against the tool's input schema, like Claude's own input: unknown keys are dropped silently, and input the tool rejects denies the call instead of passing through. The same applies to PermissionRequest `updatedInput`
+- `updatedInput`: Optionally modify tool parameters before execution. The rewritten input is checked against permission rules and safety checks; CC 2.1.290 fixed cases where some were not applied after a rewrite, so a rewrite cannot carry a call past a deny rule. Since CC 2.1.300 it is also validated against the tool's input schema, like Claude's own input: unknown keys are dropped silently, and input the tool rejects denies the call instead of passing through. The same applies to PermissionRequest `updatedInput`. When more than one hook answers a tool call, a PreToolUse hook's `updatedInput` is kept in more cases since CC 2.1.326, so the rewrite runs where it used to be lost
 - Windows: a PreToolUse or PermissionRequest command hook that sets no `shell` fails closed when Git for Windows is not installed (CC 2.1.299): a guard that fails blocks the call. Before CC 2.1.299 such a hook failed open and the call ran. Two more fail-open cases were closed later: a hook with `"shell": "powershell"` (CC 2.1.309), and a hook command made only of quoted strings, such as a quoted path, which PowerShell printed instead of running (CC 2.1.310). Claude is shown a "Git Bash not found" blocking reason (exit code 127) and must not edit the hook to get around it
 - PowerShell exit 2: a hook run in PowerShell (`"shell": "powershell"` or a Windows fallback) blocks on exit code 2 only since CC 2.1.309. Before that, exit 2 from PowerShell let the call through. A command that begins with a type cast, `param`, `using`, or an attribute still did not block on exit 2 until CC 2.1.316
 - Cowork cloud sessions under auto mode: since CC 2.1.314 a hook's `allow` of an MCP tool call counts as no answer, so the classifier or a permission prompt decides
@@ -1019,6 +1021,7 @@ These events share a simpler top-level schema:
 
 - `decision`: Set to `"block"` to prevent the action (stopping, prompt processing, etc.)
 - `reason`: Required when blocking; fed back to Claude or shown to user
+- Since CC 2.1.326 a hook's `"decision": "block"` holds in more cases, so a hook that always prints one, for instance as a default, may start blocking calls. Print `decision` only on the path that means to block
 
 PostToolUse specifically supports additional fields for replacing tool output. They go inside `hookSpecificOutput`, not at the top level:
 
