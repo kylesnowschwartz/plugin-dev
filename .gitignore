@@ -32,3 +32,6 @@ __pycache__/
 
 # Agent scratch artifacts (drift reports, change manifests)
 .agent-history/
+
+# Skill-trigger eval output (scripts/eval-skill-trigger.sh)
+evals/results/

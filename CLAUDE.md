@@ -61,6 +61,9 @@ scripts/extract-cc-facts.sh --out docs/claude-code-facts.json
 
 # Check the shipped docs against that ground truth
 scripts/check-doc-drift.sh
+
+# Measure how often the skill loads (suite: evals/skill-trigger/, not shipped)
+scripts/eval-skill-trigger.sh plugins/plugin-dev --runs 3 -- --concurrency 4 --max-cost-usd 10
 ```
 
 ## Key Conventions
