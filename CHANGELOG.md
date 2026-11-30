@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-01
+
+The skill loads for more questions about Claude Code. On the 40 must-load prompts in `evals/skill-trigger/` (two runs each, only this plugin loaded), the load rate went from 47 of 80 runs (59%) to 74 of 80 (93%), with no loads on the 15 unrelated prompts before or after.
+
+### Changed
+
+- **plugin-dev skill**: the description names settings, permission rules and modes, sandbox, `CLAUDE.md`, `AGENTS.md`, rules and memory files, the Agent SDK, worktrees, background agents, and workflows, gives examples of casual requests, and excludes React hooks, git hooks, and GitHub Actions workflows
+- **plugin-dev skill**: `SKILL.md` lists the topics that have no local reference and points to the `claude-code-guide` subagent and the official docs index for them
+
+### Added
+
+- **Maintainer tooling**: `evals/skill-trigger/` (65 cases for `claude plugin eval`) and `scripts/eval-skill-trigger.sh`, which prints the skill's load rate per group; neither ships with the plugin
+
 ## [0.57.0] - 2026-11-28
 
 Sync with Claude Code 2.1.324-2.1.332 (the upstream changelog has no 2.1.324 entry; the entries read were 2.1.325-2.1.332). This release covers 24 Must Update items, among them a new hook event, the 17 deterministic drift findings it caused, and four Stage 2-confirmed Doc Drift Audit items. All 14 May Update items were skipped. `scripts/check-doc-drift.sh` went from 17 findings to 0. `docs/claude-code-facts.json` gained `PreSkillShellCommand` in `hook_events` and `hook_event_dispatch` (`conversation`), and `claude_code_version` moved from 2.1.323 to 2.1.332. The vendored mod reference is refreshed to Claude Code 2.1.332.

@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 Plugin marketplace containing the **plugin-dev** plugin - a toolkit for developing Claude Code plugins. The shipped plugin provides 1 consolidated skill, 3 agents, and 1 hook (a PreToolUse guard that reminds Claude to load the plugin-dev skill when reading from `~/.claude/plugins`). Maintainer-only upstream-sync tooling (1 skill + 5 agents) lives in this repo's `.claude/`, not the plugin.
 
-**Version**: v0.57.0 | [CHANGELOG.md](CHANGELOG.md)
+**Version**: v0.58.0 | [CHANGELOG.md](CHANGELOG.md)
 
 ## MCP Tool Requirements (CRITICAL)
 
@@ -62,8 +62,9 @@ scripts/extract-cc-facts.sh --out docs/claude-code-facts.json
 # Check the shipped docs against that ground truth
 scripts/check-doc-drift.sh
 
-# Measure how often the skill loads (suite: evals/skill-trigger/, not shipped)
-scripts/eval-skill-trigger.sh plugins/plugin-dev --runs 3 -- --concurrency 4 --max-cost-usd 10
+# Measure how often the skill loads (suite: evals/skill-trigger/, not shipped; about $0.09 per run)
+scripts/eval-skill-trigger.sh plugins/plugin-dev --runs 2 --case 'trigger-*' -- --concurrency 6 --max-cost-usd 8
+scripts/eval-skill-trigger.sh plugins/plugin-dev --runs 1 --case 'quiet-*' -- --concurrency 6 --max-cost-usd 2
 ```
 
 ## Key Conventions

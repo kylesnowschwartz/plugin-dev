@@ -1,7 +1,7 @@
 # Claude Code Compatibility
 
 Last audited: Claude Code 2.1.332 (2026-11-28)
-Plugin-dev version: 0.57.0
+Plugin-dev version: 0.58.0
 
 ## Audit Log
 
