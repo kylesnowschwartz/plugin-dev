@@ -107,6 +107,8 @@ mcpServers:
 
 **Late-connecting servers (CC 2.1.311):** A subagent can use tools from MCP servers that finish connecting after the subagent starts. Before CC 2.1.311 those tools never reached the subagent, so an agent that depends on a slow-starting server could find its tools missing on older versions.
 
+**Same-named servers (CC 2.1.333):** A subagent's own inline MCP server no longer gets the tool descriptions of another MCP server with the same name. On older versions, give an agent-scoped server a name no session-level or plugin server uses, so the model reads the right descriptions.
+
 ## hooks
 
 Define lifecycle hooks scoped to the agent. These hooks activate when the agent starts and deactivate when it finishes.

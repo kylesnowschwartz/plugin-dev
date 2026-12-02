@@ -21,7 +21,22 @@ Since CC 2.1.317 the skill offers once, after a mod the person built works, to h
 - **`engine.create` (CC 2.1.323).** Only a hook on `engine.create` by name can add or withhold a `$` noun; a `*`, namespace, or negated hook only observes. `claude plugin validate` reports the nouns the hook adds, withholds, or replaces, and fails a hook not written in the one accepted form (installed mods keep loading). The accepted form is in `vendor/reference.md`.
 - **Type checks (CC 2.1.323).** `claude plugin validate` type-checks the hooks module; findings are warnings, and `--strict` fails on them.
 
-The full mod version history is in `../plugin-structure/references/advanced-topics.md`.
+### Changes in CC 2.1.333-2.1.334
+
+CC 2.1.333 added a large set of `$` methods, events, and render sites; `vendor/types/claude-code.d.ts` and `vendor/reference.md` have them in full. The changes that can break or surprise an existing mod:
+
+- **`/compact` moved doors (CC 2.1.333, breaking).** What `/compact` prints reaches `session.append` by door `compaction`, not `command`. Match it there.
+- **Wildcard hooks hear new events (CC 2.1.333).** `session.load` (for `/resume`, `/clear`, `/branch`, `/rewind`; a mod can veto it), `session.state` (busy, waiting, idle), and `session.end` on a self-restart or, with reason `unload`, when the plugin is turned off or uninstalled. A hook on `*` or `session.*` receives them all; check `e` before acting.
+- **`next.origin` has more fields (CC 2.1.333).** A mod's own `$` calls carry `pluginId`, and `isOfficial` where it applies. Tests that compare the origin exactly need the new fields.
+- **Values that last with the conversation (CC 2.1.333).** `$.state.set(key, value, { lasts: "transcript" })` brings a value back on resume and fork, follows a rewind, and survives compaction. The model can read it in the transcript file, so put no secret in it.
+- **`prompt.attachment` on resume (CC 2.1.333-2.1.334).** A resume reuses a hook's earlier rewrite or leave-out of an attachment without asking the hook again, unless a new mod hooks it or the mod calls `$.ui.invalidate('prompt.attachment')`. Since CC 2.1.334 the hook is asked again after its plugin is updated.
+- **SessionStart can arrive twice (CC 2.1.334).** A plugin that finishes loading after the session started now gets its SessionStart hook, so a mod on that event can hear it twice. Make the handler idempotent.
+- **`ui.key` and Enter (CC 2.1.333).** A `ui.key` hook can take a key pressed at the prompt. `claude plugin validate` lists mods whose `ui.key` hook may take Enter in the prompt box, which can keep the person from sending a prompt.
+- **`claude plugin validate` (CC 2.1.333)** lists the commands and servers the plugin's files name (`Runs`) and the names a mod registers at `$.command.register`, `$.tool.register`, and `$.agent.register` (also in `--json`).
+- **`$.agent.spawn` `cwd` (CC 2.1.333)** is honored: the subagent runs in that folder, or the spawn is refused with a reason. A mod that passed a `cwd` and relied on it being ignored now gets a different folder.
+- **Full-terminal panes (CC 2.1.334).** `placement: "full"` with `Client` `autoFocus` lets a pane fill the terminal in fullscreen mode until the person presses Esc.
+
+The full mod version history, including every 2.1.333 addition, is in `../plugin-structure/references/advanced-topics.md`.
 
 ## When to Choose a Mod
 

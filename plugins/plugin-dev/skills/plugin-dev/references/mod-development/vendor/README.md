@@ -1,6 +1,6 @@
 # Vendored plugin-authoring material
 
-Claude Code version: 2.1.332
+Claude Code version: 2.1.334
 
 These files are copied from Claude Code's built-in `plugin-authoring` skill (the `cc-plugin-plugin-authoring` built-in plugin):
 

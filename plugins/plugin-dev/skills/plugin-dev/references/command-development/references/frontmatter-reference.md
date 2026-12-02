@@ -531,6 +531,10 @@ model: sonnet
 
 **Fix:** Validate YAML syntax
 
+**Windows line endings with an unquoted colon or glob (fixed in CC 2.1.333):** Before CC 2.1.333, a command, skill, agent, rule, or output style saved with CRLF line endings ignored its whole frontmatter when a value held an unquoted colon or glob, so `description`, `allowed-tools`, and the rest silently did not apply.
+
+**Fix:** Save the file with LF line endings, or quote values that contain `:` or glob characters, for users on older versions.
+
 **Incorrect tool specification:**
 
 ```yaml

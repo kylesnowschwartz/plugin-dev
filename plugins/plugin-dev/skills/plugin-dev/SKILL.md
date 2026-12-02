@@ -24,7 +24,9 @@ Comprehensive guide for developing Claude Code plugins. Read the relevant refere
 
 **Mods** (plugins whose hooks are TypeScript functions, `hooks/hooks.json` holding `modules`): read `references/mod-development/overview.md` for when to choose a mod, patterns that worked, gotchas, and a vendored copy of the mod API types and examples. Before writing or debugging a hooks module, also load Claude Code's built-in `plugin-authoring` skill: it writes the API types for the running build and starts hot reload. Cross-cutting risks and the mod version history are in `references/plugin-structure/references/advanced-topics.md`.
 
-**Topics with no local reference**: settings precedence, permission rules and modes, sandboxing, the Agent SDK, worktrees, and workflows. For these, consult the `claude-code-guide` subagent or the official docs index at <https://code.claude.com/docs/llms.txt> instead of answering from general knowledge.
+**Permission rules and modes**: read `references/agent-development/references/permission-modes-rules.md`, which covers every permission mode, rule syntax, rule precedence, and the settings that change prompting. **Sandbox settings** (`sandbox.credentials`, `sandbox.filesystem.disabled`, `sandbox.network.strictAllowlist`, sandbox confinement claims) are in `references/plugin-structure/references/advanced-topics.md` (Security Settings); for sandboxing beyond those settings, use the sources below.
+
+**Topics with no local reference**: settings precedence, sandboxing as a whole, the Agent SDK, worktrees, and workflows. For these, consult the `claude-code-guide` subagent or the official docs index at <https://code.claude.com/docs/llms.txt> instead of answering from general knowledge.
 
 Each topic directory also contains additional `references/` and `examples/` for detailed content, and some contain `scripts/`. Read those when the overview alone is insufficient.
 

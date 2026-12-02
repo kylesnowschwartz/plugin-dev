@@ -14,6 +14,8 @@ Every hook receives these fields:
 | `hook_event_name` | string | Event that triggered this hook                                                |
 | `effort.level`    | string | Active effort level (CC 2.1.133). Also available as `$CLAUDE_EFFORT` env var. |
 
+**Subagent effort after a model fallback (CC 2.1.333).** In a subagent, `effort.level` and `$CLAUDE_EFFORT` report the subagent's own effort level after a model fallback. Before CC 2.1.333 they reported the main conversation's level in that case.
+
 `permission_mode` (string, the session's current permission mode) is present on most events but **not all** — it is absent from SessionStart and InstructionsLoaded. Read it defensively (`jq -r '.permission_mode // empty'`) rather than assuming it is there. See [event-schemas.md](event-schemas.md) for the per-event input blocks.
 
 ## Event-Specific Input Fields
@@ -153,6 +155,8 @@ PostCompact carries the same `agent_id` and `agent_type` when a subagent compact
 | `task_description` | string | Task description (optional) |
 | `teammate_name`    | string | Teammate name (optional)    |
 | `team_name`        | string | Team name (optional)        |
+
+**Updated subject and description (CC 2.1.334).** When the same task update changes the subject or description and completes the task, TaskCompleted hooks get the new `task_subject` and `task_description`. Before CC 2.1.334 they got the old values.
 
 ## Tool Input Schemas (for PreToolUse/PostToolUse)
 

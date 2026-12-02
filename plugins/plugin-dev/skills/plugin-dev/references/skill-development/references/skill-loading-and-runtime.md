@@ -70,6 +70,8 @@ Skills follow precedence: Enterprise > Personal (`~/.claude/skills/`) > Project 
 
 **`--add-dir` skills are prefixed on a clash (CC 2.1.309).** A skill in a directory added with `--add-dir` whose name is already held by an enterprise, personal, or project skill, or by a skill in a directory added earlier, is offered as `/<folder>:<name>`, where `<folder>` is the added directory's folder name. Before CC 2.1.309 such a skill was unreachable.
 
+**Two skill folders with the same name in one plugin (CC 2.1.333).** When two of a plugin's skill folders resolve to the same skill name, the same one now wins in every session, and `/plugin` shows a warning that names both folders. Before CC 2.1.333 the plugin skill name could run a different skill from one session to the next. Give every skill folder in a plugin a distinct name rather than relying on which one wins.
+
 This ordering governs **name collisions only**. It is not the same as the rule that decides which descriptions are dropped when the skill listing overflows its visibility budget (1% of the model's context window): there, descriptions of the skills invoked least are dropped first. See the Visibility Budget section in `../overview.md`.
 
 **Qualified names in errors (CC 2.1.269):** When a bare skill name matches exactly one plugin skill, the Skill tool's "Unknown skill" error names the skill in its full `plugin-name:skill-name` form. A user who typed the bare name gets told what to type instead, which makes a shadowed plugin skill much easier to diagnose.

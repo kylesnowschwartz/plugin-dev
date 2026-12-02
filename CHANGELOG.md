@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-02
+
+Sync with Claude Code 2.1.333-2.1.334. This release covers 25 Must Update items (two promoted from May Update by Stage 2) and both Stage 2-confirmed Doc Drift Audit items. All 9 May Update items were skipped. `scripts/check-doc-drift.sh` reported no findings, and `docs/claude-code-facts.json` changed only in `claude_code_version` (2.1.334). The vendored mod reference is refreshed to Claude Code 2.1.334. System-prompts has no 2.1.334 entry, so 2.1.334 items rest on the changelog alone.
+
+### Added
+
+- **mod-development**: a "Changes in CC 2.1.333-2.1.334" subsection in `overview.md` covering what can break an existing mod: `/compact` output moving from door `command` to door `compaction` (breaking), the new `session.load`, `session.state`, and `session.end` (`unload`) events reaching `*` and `session.*` hooks, new `next.origin` fields breaking exact-compare tests, `lasts: "transcript"`, `prompt.attachment` reuse on resume and re-ask after an update, SessionStart heard twice, `ui.key` and Enter, `$.agent.spawn` `cwd`, and `placement: "full"` panes
+- **plugin-structure**: CC 2.1.333 and 2.1.334 entries in the mod version history in `references/advanced-topics.md`, listing the mod API additions (`$.ui.render`, `CommandRow`/`Ask`/`Placeholder` render sites, `$.session.load`/`waitUntil`/`messages`, `promptCache`, read-only `engine` state, `$.fs` compare-and-set and new file calls, `$.store` compare-and-set, `$.http.stream`, `$.model.stream`, `$.model.complete` `schema`/`thinking`, `dispose()`, `tool.run` `content`/`isEnd`, toast and `$.ui.open` options, `claude_code.plugin_event` OTel records, and more)
+- **plugin-structure**: the `/plugin` Built-in tab, the `Used by` row, and the UI features that became built-in plugins or mods (CC 2.1.333)
+- **plugin-structure / marketplace-structure**: `claude plugin validate` `Runs` list, the names a mod registers (also in `--json`), and mods whose `ui.key` hook may take Enter (CC 2.1.333)
+- **plugin-settings**: a userConfig Defaults and List Options subsection: `${user_config.KEY}` in skills and agents uses the declared `default`, and an untouched list option stays a list on save (CC 2.1.334)
+- **lsp-integration**: an LSP Fixes subsection (`.lsp.json` BOM, plugin reloads, tool-result fixes, CC 2.1.334), the 60-second give-up for silent servers (CC 2.1.333), and upper-case extensions (CC 2.1.334)
+- **plugin-structure**: `--allowedTools` and `--tools` take the list as one value in `references/headless-ci-mode.md` (CC 2.1.333)
+
+### Changed
+
+- **hook-development**: `asyncRewake` wakes stop after 8 in a row, set by `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` (CC 2.1.333); a plugin's SessionStart hook runs when the plugin finishes loading late (CC 2.1.334); managed PostToolUse rewrites the tool cannot use give Claude an error (CC 2.1.334); HTTP hooks' `watchPaths` are honored and FileChanged watching fixes (CC 2.1.333-2.1.334); TaskCompleted gets the updated subject and description (CC 2.1.334); SessionEnd on self-hosted runners, zip plugins, and archived cloud sessions (CC 2.1.333-2.1.334); `/hooks` lists plugin hooks whose matcher the event does not take (CC 2.1.334); subagent `effort.level` after a model fallback (CC 2.1.333)
+- **skill-development**: two skill folders with the same name in one plugin pick a stable winner and get a `/plugin` warning (CC 2.1.333); nested braces in `paths` (CC 2.1.334); CRLF frontmatter with an unquoted colon or glob (CC 2.1.333), also in command-development and agent-development
+- **plugin-structure**: `claude plugin details` lists agents named by file (CC 2.1.334); oversized plugin installs are refused (CC 2.1.334)
+- **agent-development**: a subagent's own MCP server no longer gets a same-named server's tool descriptions (CC 2.1.333)
+
+### Fixed
+
+- **plugin-dev skill**: `SKILL.md` no longer lists permission rules and modes or sandboxing as having no local reference; it points to `permission-modes-rules.md` and to the sandbox settings in `advanced-topics.md`
+- **skill-development**: the guidance no longer holds up plugin-dev's own `description` as the one to copy; it explains why that description is imperative and over 1,024 characters, and that ordinary skills should follow the third-person, under-1,024-character rules
+
 ## [0.58.0] - 2026-12-01
 
 The skill loads for more questions about Claude Code. On the 40 must-load prompts in `evals/skill-trigger/` (two runs each, only this plugin loaded), the load rate went from 47 of 80 runs (59%) to 74 of 80 (93%), with no loads on the 15 unrelated prompts before or after.

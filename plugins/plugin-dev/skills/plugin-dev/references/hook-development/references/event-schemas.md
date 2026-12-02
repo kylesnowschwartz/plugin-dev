@@ -117,6 +117,8 @@ Note: `permission_mode` is not present on SessionStart. After a subagent compact
 
 **Fixes for SessionStart authors (CC 2.1.295-2.1.296):** an async SessionStart hook's unchanged context is no longer added to the conversation again on every resume (CC 2.1.295). In headless sessions, a late-loading plugin's SessionStart output no longer reaches the new conversation after `/clear`, and a plugin loaded after the session started no longer has its SessionStart hooks skipped because a different plugin with the same name, or another spelling of it, already ran (CC 2.1.296). A prompt sent while SessionStart hooks were still running no longer vanishes when `←` moves the session to the background (CC 2.1.296).
 
+**Plugins that finish loading late (CC 2.1.334).** In terminal and background sessions, a plugin's SessionStart hook now runs when the plugin finishes loading after the session started; before CC 2.1.334 it was skipped. A mod hooked on that event can now hear it twice in one session, so make SessionStart handling idempotent: check whether the work is already done (a marker in `${CLAUDE_PLUGIN_DATA}`, or context already added) before doing it again.
+
 **Matchers:** `startup`, `resume`, `clear`, `compact`, `fork`
 **Hook types:** Command, MCP tool — HTTP hooks are skipped for this event, and prompt and agent hooks have no conversation context to run in. An `mcp_tool` hook here runs only when MCP servers are already available: at launch, including `--continue` and `--resume`, they are not, and the hook is skipped with `no MCP client context`; on `source` `clear` or `compact` they are, and it runs.
 
@@ -179,7 +181,9 @@ Two ways to extend it:
 - Set a longer per-hook `timeout` in the hook definition. Claude Code raises the shared budget to match, up to a **60-second ceiling** (CC 2.1.268)
 - Set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (milliseconds). As of CC 2.1.268 this also extends SessionEnd hooks that declare no per-hook `timeout`; previously those were cancelled at 1.5 seconds regardless. The environment variable is not in the official settings reference
 
-Keep SessionEnd cleanup short. A hook that needs more than a second or two of work is better off handing it to a detached process.
+Keep SessionEnd cleanup short. A hook that needs more than a second or two of work is better off handing it to a detached process. On a self-hosted runner, though, a SessionEnd hook that passes its time limit on some Linux hosts also has the background programs it started ended (CC 2.1.333), so there the hook must finish in time or move the work to the runner's post-session hook.
+
+**SessionEnd fixes (CC 2.1.333-2.1.334).** SessionEnd hooks of plugins loaded from a zip file no longer fail at exit with "Plugin directory does not exist" (CC 2.1.333). A cloud session's worker no longer skips SessionEnd hooks when its session is archived (CC 2.1.334).
 
 **Exit with background commands (CC 2.1.300).** SessionEnd hooks now run reliably when the user exits while a background command is still running; before CC 2.1.300 they were sometimes skipped. Exit also force-kills background commands still running 1.5 seconds after being asked to stop, so a cleanup hook should not expect a session's background processes to still be alive when it runs.
 
@@ -262,7 +266,7 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 
 **Skill-scoped UserPromptSubmit (CC 2.1.299).** A `UserPromptSubmit` hook declared in a skill's own frontmatter first runs on the prompt after the one that invokes the skill; it never sees the invoking prompt.
 
-**Matchers:** Not supported (matcher field is silently ignored).
+**Matchers:** Not supported (matcher field is silently ignored). Before CC 2.1.334, `/hooks` showed no hooks for an event whose plugin hooks set a matcher it does not take; it now lists them.
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
 
 ---
@@ -602,6 +606,8 @@ The field list comes from the official hooks reference; it does not enumerate th
 - `updatedToolOutput`: Replace tool output for **any** tool (CC 2.1.121). Use this for general tool output modification.
 - `updatedMCPToolOutput`: Replace tool output for **MCP tools only** (legacy, still works). Prefer `updatedToolOutput` for new hooks. Before CC 2.1.296, PostToolUse hooks in managed settings did not apply it in some sessions.
 
+**Rewrites the tool cannot use (CC 2.1.334).** When a managed `PostToolUse` hook's rewrite does not fit what the tool can use, Claude gets an error that says so instead of the rewrite. Return the tool's own output shape to keep the rewrite applied.
+
 **Results that cannot be replaced (CC 2.1.321-2.1.323).** In Cowork cloud sessions, a PostToolUse hook can no longer replace the answer to `AskUserQuestion` or the plan in `ExitPlanMode`'s result; Claude reads the originals (CC 2.1.321). In cloud scheduled tasks, a PostToolUse hook from the user's own settings can no longer replace the plan in `ExitPlanMode`'s result (CC 2.1.323). A hook that rewrites those results elsewhere should not assume the rewrite applies in these environments.
 
 **Continue on block (CC 2.1.139):** PostToolUse hooks support a `continueOnBlock` option on the hook entry. When set and the hook returns `decision: "block"`, the rejection reason is fed back to Claude as context instead of stopping execution entirely. This lets the hook provide corrective feedback while letting Claude continue working.
@@ -790,7 +796,7 @@ When `decision` is `"block"`, Claude receives `reason` as feedback and attempts 
 
 Use `impossible` when the goal is self-contradictory, requires a missing capability, or the assistant has exhausted all approaches. The evaluator independently verifies impossibility rather than trusting the assistant's self-assessment.
 
-**Block cap (CC 2.1.143):** Stop hooks have an 8-block safety cap. Turns end with a warning after 8 consecutive blocks to prevent infinite loops. Override with the `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` environment variable if needed.
+**Block cap (CC 2.1.143):** Stop hooks have an 8-block safety cap. Turns end with a warning after 8 consecutive blocks to prevent infinite loops. Override with the `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` environment variable if needed. Since CC 2.1.333 the same cap, and the same variable, also stop an `asyncRewake` hook from waking Claude more than 8 times in a row (see `advanced.md`, asyncRewake).
 
 **Matchers:** Not supported.
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
@@ -994,6 +1000,8 @@ Normal exit (code 0) with no blocking output allows the teammate to go idle.
 
 Normal exit allows the task completion to proceed.
 
+**Updated subject and description (CC 2.1.334).** When one task update both changes the subject or description and completes the task, the hook gets the new `task_subject` and `task_description`; before CC 2.1.334 it got the old ones. Teammates reading the task got the same fix.
+
 **Matchers:** Not supported.
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
 
@@ -1126,6 +1134,8 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 - Supports `$CLAUDE_ENV_FILE` — write `export VAR=value` to persist env vars into subsequent Bash commands
 - Can return a `watchPaths` array to dynamically update file monitoring
 
+**`watchPaths` fixes (CC 2.1.334).** `watchPaths` returned by HTTP hooks on CwdChanged and FileChanged are honored; before CC 2.1.334 they were ignored, so only command hooks could set them. A slower hook from an earlier `cd` no longer replaces the paths a later one returned.
+
 **Use case:** Reactive environment management with tools like direnv — reload env vars, activate project-specific toolchains, or run setup scripts on directory change.
 
 **Matchers:** Not supported (fires on every directory change).
@@ -1153,7 +1163,9 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 **Output:** Cannot block file changes. Special capabilities:
 
 - Supports `$CLAUDE_ENV_FILE` for persisting environment variable changes
-- Can return a `watchPaths` array to dynamically update monitored paths
+- Can return a `watchPaths` array to dynamically update monitored paths (from HTTP hooks too since CC 2.1.334; see CwdChanged)
+
+**Watching fixes (CC 2.1.333).** FileChanged fires for each watched file when several watched files in the same folder did not exist at startup; before CC 2.1.333 it fired for only one of them. Watching a folder created after startup, or a missing path in a busy folder, no longer causes high CPU use.
 
 **File modification budget-exceeded reminder (CC 2.1.124):** When a user or linter changes a file but the diff is omitted because other modified files exceeded the snippet budget, Claude receives a system reminder directing it to read the file if current content is needed. Hooks processing FileChanged events should be aware that detailed diff content may not always be available in Claude's context.
 
