@@ -67,7 +67,7 @@ Set `lspServers` in `plugin.json` to add further configuration sources alongside
 
 **args** (optional): Command-line arguments for the server
 
-**extensionToLanguage** (required): Maps file extensions to language IDs
+**extensionToLanguage** (required): Maps file extensions to language IDs. Upper-case extensions such as `.R` work since CC 2.1.334; before that, the server got those documents as plain text
 
 ```json
 {
@@ -124,7 +124,7 @@ Set `lspServers` in `plugin.json` to add further configuration sources alongside
 
 **workspaceFolder** (optional): Workspace folder path for the server, sent as its root folder when the server initializes. Defaults to the session's current working directory. `${CLAUDE_PROJECT_DIR}` sets it to the project root; there is no editor-style `${workspaceFolder}` placeholder, so that string is treated as an unset environment variable and logs a "Missing environment variables in plugin LSP config" error
 
-**startupTimeout** (optional): Maximum time to wait for server startup in milliseconds
+**startupTimeout** (optional): Maximum time to wait for server startup in milliseconds. Since CC 2.1.333, a server that exits while starting fails the call at once, and a call to a server that stays silent while starting gives up after 60 seconds by default. Before CC 2.1.333 either case could hang the turn
 
 **shutdownTimeout** (optional): Maximum time to wait for graceful shutdown in milliseconds
 
@@ -328,6 +328,12 @@ Servers terminate when:
 - A server that does not implement `shutdown` cleanly still gets torn down; you do not need a wrapper script to reap it
 - `shutdownTimeout` still governs how long Claude Code waits for a graceful exit before forcing termination
 - On CC versions before 2.1.269, document the leak for servers known to reject `shutdown`
+
+### LSP Fixes (CC 2.1.334)
+
+- **`.lsp.json` with a byte-order mark.** A plugin's `.lsp.json` that starts with a UTF-8 BOM is read correctly; before CC 2.1.334 it was misread. Save the file without a BOM for users on older versions.
+- **Plugin reloads.** LSP tool calls no longer report no server for a file while a plugin reloads.
+- **Results.** The LSP tool leaves out git-ignored files, including ones with non-ASCII names; gives correct Windows paths for servers that encode the drive colon as `%3A`; and gives the line of the symbol's name rather than of an annotation or comment above it.
 
 ### Background Sessions and Subagents
 

@@ -1035,7 +1035,7 @@ PostToolUse specifically supports additional fields for replacing tool output. T
 }
 ```
 
-This allows hooks to replace what Claude sees as the tool response before processing. `updatedToolOutput` (CC 2.1.121) works for any tool; the older `updatedMCPToolOutput` applies to MCP tools only. Before CC 2.1.296, PostToolUse hooks in managed settings did not apply `updatedMCPToolOutput` in some sessions. A PostToolUse hook cannot replace the `AskUserQuestion` answer or the `ExitPlanMode` plan in Cowork cloud sessions (CC 2.1.321), nor, from the user's own settings, the `ExitPlanMode` plan in cloud scheduled tasks (CC 2.1.323). See `event-schemas.md` for the authoritative per-event schemas.
+This allows hooks to replace what Claude sees as the tool response before processing. `updatedToolOutput` (CC 2.1.121) works for any tool; the older `updatedMCPToolOutput` applies to MCP tools only. Before CC 2.1.296, PostToolUse hooks in managed settings did not apply `updatedMCPToolOutput` in some sessions. A PostToolUse hook cannot replace the `AskUserQuestion` answer or the `ExitPlanMode` plan in Cowork cloud sessions (CC 2.1.321), nor, from the user's own settings, the `ExitPlanMode` plan in cloud scheduled tasks (CC 2.1.323). Since CC 2.1.334, when a managed PostToolUse hook's rewrite does not fit what the tool can use, Claude gets an error that says so; return the tool's own output shape to keep the rewrite. See `event-schemas.md` for the authoritative per-event schemas.
 
 ### PostToolUseFailure Decision Control
 
@@ -1185,6 +1185,8 @@ Command hooks can run asynchronously in the background without blocking the main
 ```
 
 `asyncRewake: true` runs the hook in the background like `async`, which it implies, but wakes Claude when the hook exits with code 2 (a blocking error). The hook's output is passed to Claude as "found issues" feedback. Use it for slow checks whose failures Claude should act on without holding up the turn. Since CC 2.1.287, a hook whose script file is missing is reported once as broken instead of waking Claude over and over with "found issues" notifications.
+
+**Wake cap (CC 2.1.333).** An `asyncRewake` hook that keeps exiting quickly with code 2 no longer wakes Claude in an endless loop: wakes stop after 8 in a row. `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, the same variable that sets the Stop hook block cap, changes the number. A check that legitimately reports failures many times in a row should fold them into one wake rather than rely on the cap.
 
 ### Synchronous Hooks and Background Processes (CC 2.1.285)
 

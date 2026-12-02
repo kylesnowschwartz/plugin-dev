@@ -62,6 +62,8 @@ claude -p "Fix the bug" --allowedTools "Read,Write,Edit,Bash(git *)"
 | `mcp__plugin_myplug_*` | Tools from a specific plugin's MCP server                    |
 | `Write,Edit`           | Multiple tools (comma-separated)                             |
 
+**Pass the list as one value (CC 2.1.333).** `--allowedTools` and `--tools` stop the launch on some lists given as several separate values. Put the whole list in one quoted, comma-separated value, as in the examples above: `--allowedTools "Read,Edit,Write"`, not `--allowedTools Read Edit Write`. A CI script that passed several values can fail to start after upgrading.
+
 **Plugin design tip:** Document recommended `--allowedTools` values in your plugin README for CI usage.
 
 ### Default Permission Mode for Headless and SDK Sessions (CC 2.1.285, changed 2.1.302)

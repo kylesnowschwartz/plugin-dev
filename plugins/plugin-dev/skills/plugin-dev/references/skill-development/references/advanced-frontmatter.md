@@ -227,6 +227,10 @@ paths:
 
 When set, the skill only loads into context when Claude is working with files matching these patterns. Reduces token usage by making skills contextual rather than always-loaded. Accepts a YAML list of glob patterns with brace expansion support.
 
+**Nested braces (CC 2.1.334):** a pattern with braces inside braces, such as `src/{a,b/{c,d}}/*.ts`, expands correctly since CC 2.1.334. Before that it expanded wrongly and some of the files it names never matched, in skills and in rules alike. For older versions, write such a pattern as several flat entries (`src/a/*.ts`, `src/b/{c,d}/*.ts`).
+
+**Windows line endings (CC 2.1.333):** before CC 2.1.333, a skill file saved with CRLF line endings ignored its frontmatter (`paths`, `name`, and the rest) when a value held an unquoted colon or glob. Quote `paths` entries, as in the example above, or save the file with LF endings.
+
 > **Resolved (CC 2.1.86):** Write, Edit, and Read tools previously failed on files outside the project root when conditional (path-scoped) skills were configured. This is now fixed.
 
 ## argument-hint

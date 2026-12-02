@@ -149,7 +149,7 @@ my-plugin/
         └── scripts/
 ```
 
-Test locally with `claude --plugin-dir /path/to/plugin` and ask questions that should trigger the skill. Study plugin-dev's own skill (`skills/plugin-dev/SKILL.md`) as a best-practice example. Its topic reference directories (`../hook-development/`, `../agent-development/`, `../mcp-integration/`, `../plugin-settings/`, `../command-development/`, `../plugin-structure/`) are not separate skills (they have no SKILL.md) but show how to organize a skill's references and examples; details in `references/skill-creation-workflow.md`.
+Test locally with `claude --plugin-dir /path/to/plugin` and ask questions that should trigger the skill. Study plugin-dev's own skill (`skills/plugin-dev/SKILL.md`) as a best-practice example of structure: a lean topic index over reference files. Its `description` is a deliberate exception, not a template: it covers every Claude Code question, so it is written in the imperative and runs past the 1,024-character Agent Skills limit to keep its trigger rate up. Claude Code still loads it, cutting the listing at 1,536 characters (`skillListingMaxDescChars`). For an ordinary skill, follow the description rules above. Plugin-dev's topic reference directories (`../hook-development/`, `../agent-development/`, `../mcp-integration/`, `../plugin-settings/`, `../command-development/`, `../plugin-structure/`) are not separate skills (they have no SKILL.md) but show how to organize a skill's references and examples; details in `references/skill-creation-workflow.md`.
 
 ## Reference and Example Files
 

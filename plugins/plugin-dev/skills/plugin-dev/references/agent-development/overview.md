@@ -156,6 +156,8 @@ These identifier rules are plugin-dev conventions, checked by `scripts/validate-
 ❌ Invalid: ag (too short), -start (starts with hyphen), my_agent (underscore)
 ```
 
+**Windows line endings (CC 2.1.333):** An agent file saved with CRLF line endings whose frontmatter holds an unquoted colon or glob had its frontmatter ignored, `name` included, before CC 2.1.333. Save agent files with LF endings, or quote such values, for users on older versions.
+
 **Description:** 10-5,000 characters; must include triggering conditions and examples. Best: 200-1,000 characters with 2-4 examples.
 
 **System prompt:** 20-10,000 characters. Best: 500-3,000 characters with clear responsibilities, process, and output format.

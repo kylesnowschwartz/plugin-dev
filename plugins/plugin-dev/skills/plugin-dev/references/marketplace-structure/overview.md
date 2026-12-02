@@ -398,6 +398,8 @@ claude plugin validate .
 
 **A folder with both manifests validates both (CC 2.1.289).** When the directory holds both `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json`, `claude plugin validate` checks the marketplace and also the plugin's manifest and component files. Earlier versions skipped the plugin in that case, so on older versions run `claude plugin validate` on the plugin separately.
 
+**`Runs` list (CC 2.1.333).** `claude plugin validate` output lists the commands and servers that the marketplace's or plugin's own files name. Review it before publishing; it is the quickest way to see what installing an entry will run.
+
 **Testing locally (CC 2.1.281):** `--plugin-dir` on a folder of plugins, whose direct child folders each hold a `.claude-plugin/plugin.json`, now loads those plugins even when the folder also has its own `.claude-plugin/marketplace.json`. Earlier versions loaded such a folder as one empty plugin. Plugins nested deeper, such as `plugins/<name>/`, are not direct children: point `--plugin-dir` at the folder that holds them, or at each plugin directory.
 
 Use the `plugin-validator` agent with marketplace support for comprehensive validation.

@@ -388,7 +388,7 @@ Before finalizing a skill:
 - [ ] Frontmatter has `name` and `description` fields
 - [ ] Name uses only lowercase letters, numbers, and hyphens (max 64 chars, the Agent Skills spec limit; Claude Code ignores a `name` over 256 chars)
 - [ ] Skill folder name and `name` contain no hidden, direction-changing, or blank-like characters, `<`, or `>` (since CC 2.1.299 such a skill is not offered until renamed, and such a `name` is ignored), and no Bamum letters (refused since CC 2.1.321)
-- [ ] Description is under 1024 characters
+- [ ] Description is under 1024 characters (the Agent Skills spec limit; Claude Code cuts the listing at 1,536)
 - [ ] (Optional) `allowed-tools` field to pre-approve tools the skill needs
 - [ ] (Optional) `disallowed-tools` field if blocking specific tools
 - [ ] (Optional) `context: fork` if running in subagent
@@ -524,7 +524,7 @@ This pattern ensures users have visibility into what verification ran before com
 
 ## Examples from Plugin-Dev
 
-Plugin-dev ships a single consolidated skill, `skills/plugin-dev/SKILL.md`. That file is the model skill to study: its frontmatter `description` carries the trigger phrases, and its body is a lean topic index that points to reference files loaded only when needed.
+Plugin-dev ships a single consolidated skill, `skills/plugin-dev/SKILL.md`. That file is the model skill to study for structure: its body is a lean topic index that points to reference files loaded only when needed. Its frontmatter `description` is not the model to copy. Because the skill must load for any question about Claude Code, its description is written in the imperative and is longer than the 1,024-character limit in the checklist above; it was widened on purpose to raise how often the skill loads, and Claude Code still lists it, cut at 1,536 characters (`skillListingMaxDescChars`, see `skill-loading-and-runtime.md`). An ordinary skill should keep the third-person form, stay under 1,024 characters, and aim for the 100-300 characters recommended in `advanced-frontmatter.md`.
 
 The directories under `skills/plugin-dev/references/` are **topic references, not skills**. They have no SKILL.md and no frontmatter; each holds an `overview.md` plus its own `references/` and `examples/` (and sometimes `scripts/`). They show how to split detailed content out of a skill:
 

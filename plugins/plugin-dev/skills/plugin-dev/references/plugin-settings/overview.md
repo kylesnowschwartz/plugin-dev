@@ -551,6 +551,15 @@ Settings follow precedence: Managed > CLI flags > Local (`.claude/settings.local
 
 Avoid `constructor` and `prototype` as `userConfig` option keys. Before CC 2.1.295, an option with either name always read as its default, and editing it never reloaded the plugin. Before CC 2.1.296, a secret (a `sensitive: true` option) with either name was deleted by the next save of that plugin's options. Both are fixed, but users on older versions still hit them, and a descriptive key such as `API_TOKEN` costs nothing. Option key rules: `../plugin-structure/references/manifest-reference.md` (userConfig).
 
+### userConfig Defaults and List Options (CC 2.1.334)
+
+Two fixes affect how option values reach a plugin:
+
+- **Defaults in skills and agents.** `${user_config.KEY}` in a plugin's skill or agent content now uses the option's declared `default` when the user has not set it. Before CC 2.1.334 the default was not applied there, so the text read without the value.
+- **List options survive a save.** Saving a plugin's options no longer turns an untouched `multiple: true` option into one string. On older versions, a hook that reads a list option should accept a single string as well as a list.
+
+Option schema and substitution rules: `../plugin-structure/references/manifest-reference.md` (userConfig).
+
 ### syncClaudeAiPlugins Setting (CC 2.1.246)
 
 The `syncClaudeAiPlugins` setting controls whether plugins are synchronized from Claude.ai:

@@ -19,6 +19,8 @@ The skill does not load when `CLAUDE_CODE_ENTRYPOINT` is `local-agent`. A second
 
 **A built-in mod (CC 2.1.287).** Claude Code ships one mod of its own, "You should know", in which a side agent watches the session and flags things the user or Claude might miss. Users turn it on with `/plugin enable cc-plugin-you-should-know@builtin` (first-party sessions with telemetry on).
 
+**More of Claude Code is built-in plugins (CC 2.1.333).** `/plugin` has a Built-in tab that lists built-in plugins by group with plain names, and shows the ones the organization's settings lock on or off. The terminal progress bar (which now follows the tab's busy status), `/radio`, `/stickers`, shipped spinner tips and words, example prompts, and the tab title's busy mark are built-in plugins or mods that users can turn off there; the spinner and turn-end words are a built-in mod, which also runs in `-p`, the SDK, Desktop, and the IDE extensions. With its built-in plugin off, `/stickers` or `/radio` does not run, and the message names the plugin as `/plugin` lists it. `spinnerTipsOverride` tips and `spinnerVerbs` still show. Command answers name only the plugin that wrote them. `/plugin` also gained a `Used by` row listing the mods that call a noun a mod provides, and a warning that names the folders when two of a plugin's skill folders get the same name.
+
 ### When to Use a Mod
 
 **Consider a mod when:**
@@ -144,6 +146,24 @@ The `plugin-authoring` skill describes only the build it ships with. This histor
   - A `*`, namespace, or negated hook on `engine.create` only observes. To add or withhold a `$` noun, hook `engine.create` by name.
   - `claude plugin validate` reports the `$` nouns a mod's `engine.create` hook adds, withholds, or replaces, and fails a mod whose `engine.create` hook is not written in the one accepted form. Installed mods that fail this check keep loading, so the failure shows up at validation, not for existing users.
   - `claude plugin validate` type-checks a plugin's TypeScript hooks module. Each finding is a warning, and `--strict` fails on it. A mod that validated cleanly under `--strict` before CC 2.1.323 can fail now; run `tsc -p <mod folder>` against the build's `.claude-plugin/types/` to see the findings.
+- **CC 2.1.333:**
+  - **Breaking:** what `/compact` prints reaches `session.append` by door `compaction`, not `command`. A mod that matched `/compact`'s output on door `command` no longer sees it.
+  - **New events that wildcard hooks hear.** `session.load` fires for `/resume`, `/clear`, `/branch`, and `/rewind`, and a mod can veto it. `session.state` reports busy, waiting, and idle, with `state` on `$.session.info()`. `session.end` also fires when Claude Code restarts itself (as on `/tui`) and, with the new reason `unload`, when the mod's plugin is turned off or uninstalled. Existing hooks on `*` or `session.*` start receiving all of these, so filter on `e` before acting.
+  - `ui.key`: in the terminal, a hook that names it can pass on or take a key pressed at the prompt, in a pane, or above the prompt, or swap it for an editing or moving action. `claude plugin validate` lists mods whose `ui.key` hook may take Enter in the prompt box.
+  - **`next.origin`** on a mod's own `$` calls carries `pluginId`, and `isOfficial` where it applies; it also carries `isByPerson`, `agentId`, and `tool_use_id`. Mod tests that compare that origin exactly need the new fields.
+  - **Drawing:** `$.ui.render` draws a component that other mods wrap, restyle, or replace. New render sites `CommandRow`, `Ask`, and `Placeholder`. A row a mod names is drawn through `ui.render` raised at the row's name, with one dim line where no mod draws it. `$.ui.toast` takes `place`, `key`, and `priority`; `$.ui.open` takes `wait`; `Button` hotkeys can be punctuation. `ui.offer` can decline the "Your issue has been closed" notice.
+  - **Session:** `$.prompt.submit` takes `consent` and `wait: false`. `$.session.append` takes `name` and `data`. `$.session.messages({ id })`, `$.session.load`, and `$.session.waitUntil` are new, and `$.session.usage()` reports `promptCache`. `$.session.authorize()` handles survive a sign-in refresh.
+  - **State and storage:** `$.state.set` takes `lasts: "transcript"`, so a value comes back on resume and fork, follows a rewind, and survives compaction (`/clear` starts without it). Read-only `plugin: "engine"` state exposes the permission mode and rules, MCP servers, focus, and loaded plugins. `$.fs.stat` returns a `version`, and `$.fs.write` and `$.fs.remove` accept `ifVersion` for compare-and-set; `$.fs.remove`, `$.fs.rename`, `$.fs.copy`, and byte writes are new. `$.store` has compare-and-set too.
+  - **Tools, models, and network:** `$.tool.register` takes traits; `tool.run` answers can carry `content` and `isEnd`. `$.model.stream` is new, and `$.model.complete` takes `schema` and `thinking`. `$.http.stream`, `{ base64 }` bodies, `timeoutMs`, and `redirect: "manual"` are new. `$.process` reports `terminal` and `sandbox`. Register calls return a handle with `dispose()`. Noun methods can stream as `async function*`.
+  - **Telemetry:** a mod can send its own records to the user's OpenTelemetry collector as `claude_code.plugin_event`.
+  - **`prompt.attachment` on resume:** a resume reuses a hook's rewrite or leave-out of an attachment without asking again, unless a new mod hooks it or `$.ui.invalidate('prompt.attachment')` is called.
+  - **Fixes:** `cwd` on `$.agent.spawn` is honored (the subagent runs in that folder, or the spawn is refused with a reason). A hook whose matcher does not match, including on `prompt.edit` and `prompt.autocomplete`, no longer slows the calls, rows, typing, and requests it does not apply to.
+  - **`claude plugin validate`** lists the names a mod spells at its `$.command.register`, `$.tool.register`, and `$.agent.register` calls, and `--json` carries them with a mark on calls that may register other names.
+  - **`/plugin`** has a Built-in tab and a `Used by` row listing the mods that call a noun a mod provides (see the built-in plugins paragraph above).
+- **CC 2.1.334:**
+  - A pane with `placement: "full"` fills the terminal in fullscreen mode until the user presses Esc, and `Client` `autoFocus` gives its `Client` the keys from the start.
+  - `prompt.attachment` hooks are asked again on resume after their plugin was updated.
+  - A plugin's SessionStart hook runs when the plugin finishes loading after the session started, so a mod on that event can hear it twice; make the handler idempotent.
 
 ## Keybindings Plugin Context
 
@@ -1063,6 +1083,8 @@ claude plugin prune
 
 - **Dependency handling**: `plugin install` now automatically handles missing dependencies, installing required plugins from configured marketplaces
 - **Marketplace blocking enforced**: Plugins from blocked marketplaces (configured via `blockedMarketplaces` in managed settings) cannot be installed
+
+**Oversized installs are refused (CC 2.1.334).** Some plugin installs used far more disk space than the plugin needs. Past a limit, such an install is now refused with an error instead of using the space.
 
 ### Plugin Immediate Activation (CC 2.1.221)
 

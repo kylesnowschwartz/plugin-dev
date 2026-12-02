@@ -319,6 +319,8 @@ Path to a command file or skill directory, relative to the plugin root — or an
 
 Path to an agent file, relative to the plugin root — or an array of such paths. Directories are not accepted; each entry must point at an agent `.md` file. When set, the default `agents/` directory is not auto-loaded; list its files here too if you want both.
 
+**`claude plugin details` (CC 2.1.334).** Agents that `plugin.json` names by file are listed by `claude plugin details`. Before CC 2.1.334 they were left out of its output, so on older versions do not take a missing agent there as proof that the path is wrong.
+
 **Use cases**:
 
 - Grouping agents by specialization
@@ -728,7 +730,7 @@ Declares user-configurable values in `.claude-plugin/plugin.json`. Each key is a
 | `description` | string | Yes | Help text shown beneath the field in the config dialog |
 | `required` | boolean | No | When `true`, validation fails if the field is empty |
 | `default` | string, number, boolean, or string array | No | Value used when the user provides nothing |
-| `multiple` | boolean | No | For `string` type: accept an array of strings |
+| `multiple` | boolean | No | For `string` type: accept an array of strings. Before CC 2.1.334, saving the plugin's options turned an untouched list option into one string |
 | `options` | string array | No | For `string` type: the only values the field takes. `/config` shows the field as a picker over them |
 | `sensitive` | boolean | No | Masks dialog input and stores the value in secure storage instead of `settings.json` |
 | `min` | number | No | Minimum value (`number` type only) |
@@ -756,7 +758,7 @@ A stored value outside the list counts as **unset** rather than raising a valida
 
 **Accessing configured values:**
 
-- In MCP/LSP server configs, exec-form hook `args`, and skill/agent content: `${user_config.KEY}`. Sensitive values are substituted in MCP/LSP server configs and exec-form hook `args`; only in skill and agent content is substitution limited to non-sensitive values, and a sensitive value there becomes a placeholder
+- In MCP/LSP server configs, exec-form hook `args`, and skill/agent content: `${user_config.KEY}`. Sensitive values are substituted in MCP/LSP server configs and exec-form hook `args`; only in skill and agent content is substitution limited to non-sensitive values, and a sensitive value there becomes a placeholder. In skill and agent content, an option the user has not set takes its declared `default` since CC 2.1.334; before that the default was not used there, so give such text a sensible reading when the value is missing on older versions
 - Shell-form hook commands (a plain `command` string without `args`), monitor commands, and MCP `headersHelper` commands reject `${user_config.*}` since CC 2.1.207 (shell-injection fix). For a shell-form hook, use exec form or read `$CLAUDE_PLUGIN_OPTION_<KEY>` inside the script. Monitors and `headersHelper` scripts receive no option values at all, so they must obtain the value on their own
 - As environment variables in hook processes: `CLAUDE_PLUGIN_OPTION_<KEY>`, exported for every option. Monitor processes and `headersHelper` scripts do not get them
 
@@ -876,6 +878,9 @@ Claude Code validates the manifest on plugin load:
 - **README install line (CC 2.1.295).** When the plugin's README has no install line, the validator prints the line to paste. This is advice only: it never changes the exit code, even with `--strict`.
 - **TypeScript hooks modules are type-checked (CC 2.1.323).** For a mod, the validator type-checks the hooks module. Each type finding is a warning, so plain validation still passes, but `--strict` fails on it. See `advanced-topics.md` (Function-Hook Plugins) for the other mod checks.
 - **Deprecated `agent` setting (CC 2.1.323).** A plugin whose `settings.json` sets `agent` gets a deprecation warning here, at startup, and in `claude plugin list`. The setting still applies. See `advanced-topics.md` (Per-Subagent Status Line).
+- **`Runs` list (CC 2.1.333).** The output lists the commands and servers that the plugin's or marketplace's own files name. Read it before publishing as a summary of what the plugin will run on a user's machine; anything unexpected in it is worth explaining in the README.
+- **Names a mod registers (CC 2.1.333).** For a mod, the validator lists the names spelled at its `$.command.register`, `$.tool.register`, and `$.agent.register` calls, and `--json` carries them too, with a mark on calls that may register other names than the ones listed.
+- **`ui.key` hooks that may take Enter (CC 2.1.333).** The validator lists mods whose `ui.key` hook may take the Enter key in the prompt box, which can stop the person from sending a prompt. Narrow such a hook's matcher, or pass Enter on.
 
 Marketplace-level checks (plugin and marketplace names Claude Code cannot install, CC 2.1.283; custom-named marketplace files, CC 2.1.318) are covered in `../../marketplace-structure/overview.md` (Validation).
 
