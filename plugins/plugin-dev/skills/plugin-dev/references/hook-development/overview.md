@@ -211,6 +211,8 @@ Hooks are validated at load (invalid JSON fails loading, missing scripts warn, s
 
 Debug with `claude --debug` (shows registration, execution logs, input/output JSON, timing). Since CC 2.1.296, command hooks on tool calls, prompts, SessionStart, and Stop log their command, plugin, outcome, and duration when they finish, which identifies a slow hook. Test command hooks by piping sample JSON on stdin (`echo '{...}' | bash script.sh`) and validating output with `jq`.
 
+**Live tests run under a throwaway `HOME`.** A hook installed in the real `~/.claude` runs for every Claude Code session of that user, including the session that does the test, so a blocking hook under test can block the tester's own tool calls. For a live install, uninstall, or blocking-hook test, set `HOME` to a temporary folder for the `claude plugin ...` commands and for the `claude` session under test, and use a small probe project. Do not run a binary under test from the real `~/.claude`, even with `--help`: a build can ignore the flag and run the subcommand.
+
 **Same-name plugins (CC 2.1.296).** When two enabled plugins share a name, one plugin's hooks are left out, and `/plugin` now shows a note on the plugin whose hooks were dropped. Before CC 2.1.296, a plugin loaded after a headless session started could also have its SessionStart hooks skipped when a different plugin with the same name, or another spelling of it, had already run. Give a plugin a distinctive name so its hooks are never the ones left out.
 
 ### Hook-Failure Handling (CC 2.1.267)

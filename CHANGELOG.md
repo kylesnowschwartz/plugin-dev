@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.59.1] - 2026-12-03
+
+### Changed
+
+- **plugin-dev skill**: the description says to load the skill before writing hook config, settings keys, or plugin structures into a mock, spec, template, or data file
+
+### Added
+
+- **Hook development**: `overview.md` says to run live install, uninstall, and blocking-hook tests under a throwaway `HOME`, and not to run a binary under test from the real `~/.claude`
+
 ## [0.59.0] - 2026-12-02
 
 Sync with Claude Code 2.1.333-2.1.334. This release covers 25 Must Update items (two promoted from May Update by Stage 2) and both Stage 2-confirmed Doc Drift Audit items. All 9 May Update items were skipped. `scripts/check-doc-drift.sh` reported no findings, and `docs/claude-code-facts.json` changed only in `claude_code_version` (2.1.334). The vendored mod reference is refreshed to Claude Code 2.1.334. System-prompts has no 2.1.334 entry, so 2.1.334 items rest on the changelog alone.
