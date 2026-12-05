@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` leaves out a hook input that is handed straight to a callback hook when it reads each event's dispatch class, so the second `WorktreeCreate` input in Claude Code 2.1.336 and later no longer stops the extraction
+
 ## [0.60.0] - 2026-12-05
 
 Events that a built-in security mod skips for user-installed mods, measured on Claude Code 2.1.337.

@@ -302,8 +302,42 @@ def dispatch_class(pos, depth=0):
     return None
 
 
+def enclosing_object_start(pos):
+    """The index of the `{` that opens the object literal holding blob[pos], or None."""
+    depth = 0
+    for index in range(pos - 1, max(0, pos - BLOCK_SCAN_LIMIT), -1):
+        char = blob[index]
+        if char in "}])":
+            depth += 1
+        elif char in "{[(":
+            if depth == 0:
+                return index if char == "{" else None
+            depth -= 1
+    return None
+
+
+def handed_to_callback(pos):
+    """True when the hook input built around blob[pos] goes straight to a hook's
+    own `callback`.
+
+    Such an input is `<name>={...}` followed by `.callback(<name>, ...)`. It
+    calls one registered callback hook by hand and never reaches a hook
+    executor, so it has no dispatch class.
+    """
+    start = enclosing_object_start(pos)
+    if start is None:
+        return False
+    assigned = re.search(r"([A-Za-z_$][\w$]*)=$", blob[max(0, start - 40):start])
+    literal = balanced_block(start)
+    if not assigned or literal is None:
+        return False
+    after = blob[start + len(literal):start + len(literal) + 1500]
+    return re.search(r"\.callback\(\s*%s\s*[,)]" % re.escape(assigned.group(1)), after) is not None
+
+
 # Every event is built exactly once as `hook_event_name:"<Event>"`, except
-# UserPromptSubmit which has a context-carrying path and a bare one.
+# UserPromptSubmit which has a context-carrying path and a bare one, and
+# WorktreeCreate which also has an input handed straight to a callback hook.
 #
 # A hook input spreads the base fields (session id, transcript path, cwd) ahead
 # of the event name. An object that opens with `hook_event_name` carries none
@@ -312,6 +346,8 @@ def dispatch_class(pos, depth=0):
 classes = {}
 for site in re.finditer(r'hook_event_name:"([A-Za-z]+)"', blob):
     if blob[site.start() - 1:site.start()] == "{":
+        continue
+    if handed_to_callback(site.start()):
         continue
     classes.setdefault(site.group(1), set()).add(dispatch_class(site.end()))
 
