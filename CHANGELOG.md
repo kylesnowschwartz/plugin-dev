@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **mod-development**: `patterns/managed-machine-skips.md` lists the events a managed machine skips for user-installed mods, the events that run, and two `session.append` replacements on the door `delivery`; `overview.md` has a rule that points to it
+- **mod-development**: `scripts/probe-skipped-events.sh` runs one short headless session with throwaway mods and prints which events ran, which were skipped, and which did not fire
+
+### Changed
+
+- **plugin-structure**: the managed-machine note in `references/advanced-topics.md` lists the skipped, running, and unknown events for CC 2.1.337, including `prompt.section`, `prompt.attachment`, and the `session.append` doors `attachment` and `hook-context`
+
 ## [0.59.1] - 2026-12-03
 
 ### Changed

@@ -11,6 +11,8 @@ Before writing or debugging a hooks module, load Claude Code's built-in `plugin-
 
 Use this reference for what the built-in skill does not have: patterns that worked, gotchas, and when to choose a mod.
 
+**Rule: do not build on an event that a managed machine skips.** On a machine with managed settings, an organization's security mod runs first and passes `classic.*`, `prompt.context`, `prompt.compose`, `prompt.section`, `prompt.attachment`, and two doors of `session.append` on past user-installed mods; the hook does not run. Before choosing an event, read `patterns/managed-machine-skips.md`, and run `scripts/probe-skipped-events.sh` to see what runs on the machine at hand.
+
 Since CC 2.1.317 the skill offers once, after a mod the person built works, to help share it; since CC 2.1.319 Claude can package a mod as a plugin on request, in the main session only. Claude Code also records the person's answer when it asks to turn on the mods it writes (CC 2.1.318).
 
 ### Changes in CC 2.1.321-2.1.323
@@ -95,6 +97,7 @@ Each pattern file has the same parts: the problem, the API calls, a code sketch,
 - `patterns/copy-to-clipboard.md`: `$.ui.copy` and a `pbcopy` fallback.
 - `patterns/own-commands-passthrough.md`: skip the mod's own commands.
 - `patterns/commands-from-timer.md`: run commands and compaction from a timer.
+- `patterns/managed-machine-skips.md`: events a managed machine skips for user mods, and what to use in their place.
 - `patterns/gotchas.md`: small API rules that cost a turn each.
 
 ## Where to Find More
