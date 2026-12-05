@@ -7,14 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-05
+
+Events that a built-in security mod skips for user-installed mods, measured on Claude Code 2.1.337.
+
 ### Added
 
-- **mod-development**: `patterns/managed-machine-skips.md` lists the events a managed machine skips for user-installed mods, the events that run, and two `session.append` replacements on the door `delivery`; `overview.md` has a rule that points to it
-- **mod-development**: `scripts/probe-skipped-events.sh` runs one short headless session with throwaway mods and prints which events ran, which were skipped, and which did not fire
+- **mod-development**: `patterns/managed-machine-skips.md` lists the events that `cc-plugin-sec-default` skips for user-installed mods, the events it skips only for an organization's tools, agents, and rows, the events that run, and two `session.append` replacements on the door `delivery`; `overview.md` has a rule that points to it
+- **mod-development**: `scripts/probe-skipped-events.sh` runs one short headless session with one throwaway mod per event and prints which events ran, which were skipped, which this build refused, and which did not fire
 
 ### Changed
 
-- **plugin-structure**: the managed-machine note in `references/advanced-topics.md` lists the skipped, running, and unknown events for CC 2.1.337, including `prompt.section`, `prompt.attachment`, and the `session.append` doors `attachment` and `hook-context`
+- **plugin-structure**: the managed-machine note in `references/advanced-topics.md` gives the lists for CC 2.1.337. It adds `prompt.section`, `prompt.attachment`, `session.compact`, and the `session.append` doors `attachment`, `hook-context`, and `compaction` to the skipped events, says that compaction has no event that reaches a user mod, and says that the security mod is also active in Team and Enterprise organizations
 
 ## [0.59.1] - 2026-12-03
 

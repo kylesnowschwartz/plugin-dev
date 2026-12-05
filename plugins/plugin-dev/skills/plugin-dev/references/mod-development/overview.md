@@ -11,7 +11,7 @@ Before writing or debugging a hooks module, load Claude Code's built-in `plugin-
 
 Use this reference for what the built-in skill does not have: patterns that worked, gotchas, and when to choose a mod.
 
-**Rule: do not build on an event that a managed machine skips.** On a machine with managed settings, an organization's security mod runs first and passes `classic.*`, `prompt.context`, `prompt.compose`, `prompt.section`, `prompt.attachment`, and two doors of `session.append` on past user-installed mods; the hook does not run. Before choosing an event, read `patterns/managed-machine-skips.md`, and run `scripts/probe-skipped-events.sh` to see what runs on the machine at hand.
+**Rule: do not build on an event that a managed machine skips.** On a machine with managed settings, and in Team and Enterprise organizations, a built-in security mod runs first and passes `classic.*`, `prompt.context`, `prompt.compose`, `prompt.section`, `prompt.attachment`, `session.compact`, and three doors of `session.append` (`attachment`, `hook-context`, `compaction`) on past user-installed mods; the hook does not run. Before choosing an event, read `patterns/managed-machine-skips.md`, and run `scripts/probe-skipped-events.sh` to see what runs on the machine at hand.
 
 Since CC 2.1.317 the skill offers once, after a mod the person built works, to help share it; since CC 2.1.319 Claude can package a mod as a plugin on request, in the main session only. Claude Code also records the person's answer when it asks to turn on the mods it writes (CC 2.1.318).
 
@@ -27,7 +27,7 @@ Since CC 2.1.317 the skill offers once, after a mod the person built works, to h
 
 CC 2.1.333 added a large set of `$` methods, events, and render sites; `vendor/types/claude-code.d.ts` and `vendor/reference.md` have them in full. The changes that can break or surprise an existing mod:
 
-- **`/compact` moved doors (CC 2.1.333, breaking).** What `/compact` prints reaches `session.append` by door `compaction`, not `command`. Match it there.
+- **`/compact` moved doors (CC 2.1.333, breaking).** What `/compact` prints reaches `session.append` by door `compaction`, not `command`. Match it there. A user mod's hook on that door is skipped where the security mod is active (`patterns/managed-machine-skips.md`).
 - **Wildcard hooks hear new events (CC 2.1.333).** `session.load` (for `/resume`, `/clear`, `/branch`, `/rewind`; a mod can veto it), `session.state` (busy, waiting, idle), and `session.end` on a self-restart or, with reason `unload`, when the plugin is turned off or uninstalled. A hook on `*` or `session.*` receives them all; check `e` before acting.
 - **`next.origin` has more fields (CC 2.1.333).** A mod's own `$` calls carry `pluginId`, and `isOfficial` where it applies. Tests that compare the origin exactly need the new fields.
 - **Values that last with the conversation (CC 2.1.333).** `$.state.set(key, value, { lasts: "transcript" })` brings a value back on resume and fork, follows a rewind, and survives compaction. The model can read it in the transcript file, so put no secret in it.
