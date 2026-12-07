@@ -59,7 +59,7 @@ fi
 # Check 3: Root structure
 echo ""
 echo "Checking root structure..."
-VALID_EVENTS=("SessionStart" "Setup" "InstructionsLoaded" "SessionEnd" "UserPromptSubmit" "UserPromptExpansion" "PreToolUse" "PreSkillShellCommand" "PermissionRequest" "PermissionDenied" "PostToolUse" "PostToolUseFailure" "PostToolBatch" "Stop" "StopFailure" "MessageDisplay" "SubagentStart" "SubagentStop" "TeammateIdle" "TaskCreated" "TaskCompleted" "PreCompact" "PostCompact" "ConfigChange" "CwdChanged" "FileChanged" "DirectoryAdded" "WorktreeCreate" "WorktreeRemove" "Elicitation" "ElicitationResult" "Notification" "PreModelSwitch" "PostModelSwitch")
+VALID_EVENTS=("SessionStart" "Setup" "InstructionsLoaded" "SessionEnd" "UserPromptSubmit" "UserPromptExpansion" "PreToolUse" "PreSkillShellCommand" "PermissionRequest" "PermissionDenied" "PostToolUse" "PostToolUseFailure" "PostToolBatch" "Stop" "StopFailure" "Interrupt" "MessageDisplay" "SubagentStart" "SubagentStop" "TeammateIdle" "TaskCreated" "TaskCompleted" "PreCompact" "PostCompact" "ConfigChange" "CwdChanged" "FileChanged" "DirectoryAdded" "WorktreeCreate" "WorktreeRemove" "Elicitation" "ElicitationResult" "Notification" "PreModelSwitch" "PostModelSwitch")
 
 for event in $(jq -r 'keys[]' "$HOOKS_FILE"); do
   found=false
@@ -202,7 +202,7 @@ for event in $(jq -r 'keys[]' "$HOOKS_FILE"); do
       esac
 
       # Check hook type support by event (see overview.md support matrix).
-      # Command and mcp_tool hooks are accepted on every event. These 20 events
+      # Command and mcp_tool hooks are accepted on every event. These 21 events
       # are dispatched without a live conversation, so prompt and agent hooks
       # cannot run on them; SessionStart and Setup also skip http hooks.
       case "$event" in
@@ -216,7 +216,7 @@ for event in $(jq -r 'keys[]' "$HOOKS_FILE"); do
         esac
         ;;
       SubagentStart | WorktreeCreate | WorktreeRemove | SessionEnd | PreCompact | PostCompact | \
-        ConfigChange | DirectoryAdded | Elicitation | ElicitationResult | Notification | StopFailure | \
+        ConfigChange | DirectoryAdded | Elicitation | ElicitationResult | Notification | StopFailure | Interrupt | \
         InstructionsLoaded | CwdChanged | FileChanged | MessageDisplay | PreModelSwitch | PostModelSwitch)
         case "$hook_type" in
         command | mcp_tool | http) ;;

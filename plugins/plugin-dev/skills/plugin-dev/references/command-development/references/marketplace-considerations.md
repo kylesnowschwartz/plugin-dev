@@ -85,7 +85,7 @@ A plugin's top-level `bin/` directory is added to the Bash tool's `PATH` while t
 - **Marketplace sync**: organization sync rejects that plugin and syncs the rest of the marketplace
 - **Direct upload**: an upload under **Organization settings > Plugins** fails with the same error
 
-The error message starts with `Plugin contains a top-level bin/ directory`. The check runs on claude.ai, not in the Claude Code client, which has no such check; the official docs describe the restriction only for the claude.ai organization channel. For plugins that may reach users through claude.ai organization settings:
+The error message starts with `Plugin contains a top-level bin/ directory`. The check runs on claude.ai. Since CC 2.1.336 the Claude Code client also warns about it: `claude plugin validate` warns on a plugin with files in its `bin/` folder, and `claude plugin validate --strict` fails such a plugin. Before CC 2.1.336 the client had no such check. The official docs describe the restriction only for the claude.ai organization channel. For plugins that may reach users through claude.ai organization settings:
 
 - Keep executables in another directory, such as `scripts/`
 - Reference them by full path from commands, skills, hooks, and MCP server configs: `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`

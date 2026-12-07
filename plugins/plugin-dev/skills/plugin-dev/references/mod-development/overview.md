@@ -38,6 +38,17 @@ CC 2.1.333 added a large set of `$` methods, events, and render sites; `vendor/t
 - **`$.agent.spawn` `cwd` (CC 2.1.333)** is honored: the subagent runs in that folder, or the spawn is refused with a reason. A mod that passed a `cwd` and relied on it being ignored now gets a different folder.
 - **Full-terminal panes (CC 2.1.334).** `placement: "full"` with `Client` `autoFocus` lets a pane fill the terminal in fullscreen mode until the person presses Esc.
 
+### Changes in CC 2.1.335-2.1.337
+
+These additions come from the changelog and were checked against `vendor/types/claude-code.d.ts` and `vendor/reference.md` (refreshed to CC 2.1.337). The ones that change how a mod is written:
+
+- **`on()` inside `session.start` (CC 2.1.335).** A mod can add hooks inside its own `session.start` hook while that hook runs, so it can choose them from a fetch or an MCP call. A hook added there misses what fired before it; a hook that must hear everything from the start belongs in `register`.
+- **`session.stop` says who sent the Stop (CC 2.1.335).** Its input carries `source` (`user`, `session`, `system`) and `via` (`terminal`, `client`), beside `isTurnRunning`. The command-hook `Interrupt` event (`../hook-development/references/event-schemas.md`) uses the same `source` and `via` values.
+- **Cloud sessions (CC 2.1.335).** Cloud sessions load the plugins and mods in a repository's `.claude/skills`. A hook that reaches out of its plugin's folder with `../` fails there and can block shell commands.
+- **`$.process.open` and `view.isScrolledBack` (CC 2.1.336).** `$.process.open` holds a long-lived child process. `view.isScrolledBack` is true while the fullscreen transcript is scrolled away from the bottom, so a render can dim or hide itself then.
+- **Panes and drawing (CC 2.1.337).** A pane's `Box` takes `overflowY="scroll"`. `ui.key` accepts chords that are not bound. A running `Progress` shows a spinner. File paths in a mod's Markdown are clickable. In the terminal, a `Button` can hold `Box` and `Image` elements as one control, a picture card (`patterns/links-and-buttons.md`). Pane tabs keep their scroll place, tabs that do not fit are counted (`+5 more`), and PgUp and PgDn scroll while a text field has focus.
+- **Input kept while a hook runs (CC 2.1.337).** Before CC 2.1.337, a press, typed text, or pick on a mod's button, link, field, or list could be lost when a hook was still running and the mod redrew.
+
 The full mod version history, including every 2.1.333 addition, is in `../plugin-structure/references/advanced-topics.md`.
 
 ## When to Choose a Mod

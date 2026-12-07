@@ -729,7 +729,7 @@ hooks:
 
 ### Supported Events
 
-All 34 hook events are accepted in frontmatter scope — the loader registers every event it finds, with no allowlist. What limits frontmatter hooks is **lifetime**, not the event list: a frontmatter hook is registered when the component becomes active and torn down when it finishes, so an event that fires outside that window never reaches it.
+All 35 hook events are accepted in frontmatter scope — the loader registers every event it finds, with no allowlist. What limits frontmatter hooks is **lifetime**, not the event list: a frontmatter hook is registered when the component becomes active and torn down when it finishes, so an event that fires outside that window never reaches it.
 
 In practice three events do the work:
 
@@ -750,7 +750,7 @@ A skill's own `UserPromptSubmit` hook has defined timing since CC 2.1.299: it fi
 | Aspect         | `hooks.json`                               | Frontmatter `hooks`                                      |
 | -------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Scope          | Global (always active when plugin enabled) | Component-specific (active only during use)              |
-| Events         | All 34 hook events                         | All 34; only ones firing during the component's lifetime |
+| Events         | All 35 hook events                         | All 35; only ones firing during the component's lifetime |
 | Location       | `hooks/hooks.json` file                    | YAML frontmatter in SKILL.md or agent .md                |
 | Merge behavior | Merges with user/project hooks             | Merges with global hooks during component lifecycle      |
 
@@ -806,7 +806,7 @@ While `command` hooks execute bash scripts and `prompt` hooks evaluate a single 
 
 ### Supported Events
 
-Agent hooks — like prompt hooks — need a live conversation to run in, and 20 of the 34 events are dispatched without one, leaving 14 that accept them. Registering an agent or prompt hook on one of those events fails at dispatch with either
+Agent hooks — like prompt hooks — need a live conversation to run in, and 21 of the 35 events are dispatched without one, leaving 14 that accept them. Registering an agent or prompt hook on one of those events fails at dispatch with either
 
 - `agent-type hooks are not supported for <event> events (no conversation context is available). Use a command-type hook instead.`, or
 - `Agent stop hooks are not yet supported outside REPL`
@@ -932,7 +932,7 @@ Use `"block"` on security guards, such as a PreToolUse hook that vets Bash comma
 
 ## Event-Specific Matchers
 
-Matchers filter which registered hooks run for an occurrence of an event. Each event names one input field to match against; **which field, and which values it accepts, is documented on that event's Matchers line in `event-schemas.md`**, which covers all 34 events. This section covers only the syntax that applies once you know what an event matches on.
+Matchers filter which registered hooks run for an occurrence of an event. Each event names one input field to match against; **which field, and which values it accepts, is documented on that event's Matchers line in `event-schemas.md`**, which covers all 35 events. This section covers only the syntax that applies once you know what an event matches on.
 
 - **Tool-name matching is a case-sensitive regular expression, not a glob.** `"Write"` matches exactly; `"mcp__.*__delete.*"` needs the `.*`, because `"mcp__*__delete*"` is not a pattern this accepts.
 - **Alternate with a pipe, never a comma.** `"Bash|PowerShell"` matches either. `"Bash,PowerShell"` silently never fires (CC 2.1.191).

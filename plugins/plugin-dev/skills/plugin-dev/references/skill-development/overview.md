@@ -89,10 +89,11 @@ Only `name` and `description` are required. Every optional field below is docume
 | `context` | No | `fork` runs the skill in a subagent, preserving main context |
 | `agent` | No | Agent type handling the fork (`Explore`, `Plan`, `general-purpose`, custom); requires `context: fork` |
 | `skills` | No | Load other same-plugin skills into the fork; requires `context: fork`. Subagents preload at most 32 listed skills (CC 2.1.295) |
+| `background` | No | Default `true`; `false` keeps a forked skill in the conversation and makes the turn wait for its result. Requires `context: fork`. "Run in background" is offered in Desktop, cloud, and Remote Control sessions (CC 2.1.337) |
 | `user-invocable` | No | `false` hides from the `/` menu (still auto-discoverable + Skill-tool callable) |
 | `disable-model-invocation` | No | `true` blocks programmatic Skill-tool invocation (user-only) |
 | `model` | No | Override model: `sonnet`, `opus`, `haiku`, `inherit` (default), or full ID |
-| `hooks` | No | Scoped hooks, active only while loaded — all 34 events register, but a skill's lifetime means `PreToolUse`, `PostToolUse`, and `Stop` are the ones that fire |
+| `hooks` | No | Scoped hooks, active only while loaded — all 35 events register, but a skill's lifetime means `PreToolUse`, `PostToolUse`, and `Stop` are the ones that fire |
 | `paths` | No | Glob patterns; skill loads only when working on matching files |
 | `argument-hint` | No | Autocomplete hint text in the `/` menu (cosmetic) |
 

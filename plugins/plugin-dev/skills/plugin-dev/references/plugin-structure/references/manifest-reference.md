@@ -881,6 +881,7 @@ Claude Code validates the manifest on plugin load:
 - **`Runs` list (CC 2.1.333).** The output lists the commands and servers that the plugin's or marketplace's own files name. Read it before publishing as a summary of what the plugin will run on a user's machine; anything unexpected in it is worth explaining in the README.
 - **Names a mod registers (CC 2.1.333).** For a mod, the validator lists the names spelled at its `$.command.register`, `$.tool.register`, and `$.agent.register` calls, and `--json` carries them too, with a mark on calls that may register other names than the ones listed.
 - **`ui.key` hooks that may take Enter (CC 2.1.333).** The validator lists mods whose `ui.key` hook may take the Enter key in the prompt box, which can stop the person from sending a prompt. Narrow such a hook's matcher, or pass Enter on.
+- **Files in `bin/` (CC 2.1.336).** The validator warns on a plugin with files in its `bin/` folder, which claude.ai refuses; `--strict` fails such a plugin. See `../../command-development/references/marketplace-considerations.md`.
 
 Marketplace-level checks (plugin and marketplace names Claude Code cannot install, CC 2.1.283; custom-named marketplace files, CC 2.1.318) are covered in `../../marketplace-structure/overview.md` (Validation).
 

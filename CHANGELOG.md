@@ -7,8 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-07
+
+Sync with Claude Code 2.1.335-2.1.337. This release covers 17 Must Update items (one promoted from May Update by Stage 2), the 22 deterministic drift findings and 2 ground truth changes from the new `Interrupt` hook event, and both Stage 2-confirmed Doc Drift Audit items. All 27 May Update items were skipped. `docs/claude-code-facts.json` gained `Interrupt` (35 hook events; 21 dispatched without a conversation), and `scripts/check-doc-drift.sh` now reports no findings. The `Interrupt` input schema is not in the official docs; it was read from the CC 2.1.337 binary and the vendored mod types. The vendored mod reference is refreshed to Claude Code 2.1.337.
+
+### Added
+
+- **hook-development**: the `Interrupt` hook event (CC 2.1.335), the 35th event. It has an `event-schemas.md` section with the `source`, `reason`, and optional `via` input fields, `source` matcher values, output ignored, and command, HTTP, and `mcp_tool` hooks only. It also has a `hook-input-schemas.md` table, a row in the overview's event table, a Critical Gotcha, and cross-links from Stop and StopFailure. `scripts/validate-hook-schema.sh` accepts `Interrupt` and rejects prompt and agent hooks on it
+- **hook-development**: `mcp_server.built_in` on tool hook inputs (CC 2.1.337): set when Claude Desktop or the VS Code extension says a server is its own; a missing value means unknown
+- **skill-development**: the `background` frontmatter field (default `true`, only with `context: fork`; `false` keeps the skill in the conversation) and "Run in background" in Desktop, cloud, and Remote Control sessions (CC 2.1.337)
+- **mod-development**: a "Changes in CC 2.1.335-2.1.337" subsection in `overview.md`: `on()` inside `session.start`, `session.stop` `source` and `via`, cloud sessions and `../` hooks, `$.process.open`, `view.isScrolledBack`, pane `overflowY="scroll"`, unbound `ui.key` chords, the `Progress` spinner, clickable Markdown file paths, picture-card `Button`s, pane tab and scroll changes, and the lost-input fix. `patterns/links-and-buttons.md` has a picture-card note
+- **plugin-structure**: CC 2.1.335, 2.1.336, and 2.1.337 entries in the mod version history in `references/advanced-topics.md`
+- **plugin-structure**: plugins fetched during a headless first start may not load until a later start (`references/headless-ci-mode.md`, CC 2.1.335). Cloud sessions now load a repository's `.claude/skills` plugins, and `../` hooks fail there (CC 2.1.335)
+- **marketplace-structure**: `/plugin install <git address>` (CC 2.1.337), `requiredByOrganization` in `claude plugin list --json` (CC 2.1.335), and options refused for organization-blocked plugins (CC 2.1.337)
+
+### Changed
+
+- **hook-development, plugin-structure, skill-development**: every event count moves from 34 to 35, and the count of events dispatched without a conversation from 20 to 21
+- **hook-development**: PostToolUse notes on Read's PDF page images (CC 2.1.335) and on Windows cloud session tool consent skipping some hooks (CC 2.1.337, from the bundled prompt text). Also: managed hooks and a status line from Enterprise Admin Console organizations, which no longer pass `ANTHROPIC_BASE_URL` to managed hooks (CC 2.1.336); plugins installed elsewhere or by a SessionStart hook load without `/reload-plugins` (CC 2.1.337); a plugin's hooks are no longer dropped after `/reload-plugins` (CC 2.1.336); and a Security note against `../` in hook commands (CC 2.1.335)
+- **plugin-structure / command-development**: `claude plugin validate` warns on files in a plugin's `bin/` folder, and `--strict` fails (CC 2.1.336). `marketplace-considerations.md` no longer says the client has no such check
+- **plugin-structure**: status line `used_percentage` and `remaining_percentage` count against the auto-compact window (CC 2.1.336)
+- **plugin-settings**: the `/reload-plugins` hook-drop fix (CC 2.1.336) and options refused for organization-blocked plugins (CC 2.1.337)
+- **mod-development**: `patterns/managed-machine-skips.md` says a hook registered inside `session.start` misses earlier events
+
 ### Fixed
 
+- **plugin-dev skill**: `SKILL.md` no longer lists worktrees and settings precedence as having no local reference. It points to worktree isolation in agent-development, the worktree hook events in hook-development, and Settings Scope Precedence in plugin-settings, and the plugin-settings row of the topic index names settings scope precedence
+- **CI (not shipped in the plugin)**: the hooks event checklist in `.github/workflows/component-validation.yml` includes `Interrupt`
 - **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` leaves out a hook input that is handed straight to a callback hook when it reads each event's dispatch class, so the second `WorktreeCreate` input in Claude Code 2.1.336 and later no longer stops the extraction
 
 ## [0.60.0] - 2026-12-05

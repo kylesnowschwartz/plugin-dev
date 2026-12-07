@@ -373,6 +373,10 @@ The SDK initialize request now supports loading session plugins directly, enabli
 - Test plugin loading via both CLI (`--plugin-dir`) and SDK initialize paths
 - Be aware that initialize-loaded plugins have the same capabilities as CLI-loaded ones
 
+## Plugins Fetched on a Headless First Start (CC 2.1.335)
+
+Plugins that Claude Code fetches during a headless first start (`-p`, Agent SDK) may not load until a later start or an SDK reload. Changelog (2.1.335): "Changed plugins fetched during a headless first start (`-p`, Agent SDK): they may not load until a later start or an SDK reload". A CI job that installs plugins and runs `claude -p` on a fresh machine should not assume the plugins are active in that first run. Run a warm-up start first, reload through the SDK, or use `--plugin-dir`, which loads from disk without a fetch. Check the `system/init` message's `plugin_errors` and plugin list to confirm what loaded.
+
 ## /reload-plugins in Headless Sessions (CC 2.1.260)
 
 The `/reload-plugins` command is now available in headless sessions:
