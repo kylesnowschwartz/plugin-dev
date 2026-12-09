@@ -33,6 +33,7 @@ return (
 - **Links through tmux** need tmux's `hyperlinks` terminal feature for the outer terminal, for example `set -as terminal-features 'xterm-ghostty:hyperlinks'`. Check with `tmux display -p '#{client_termfeatures}'`. Cmd-click opens a `file://` link in Ghostty.
 - **Buttons in a transcript row take mouse clicks**, also in tmux's main-screen layout. Tab does not move the focus to them. Hotkeys work only while the band or a pane has focus (see `band-hotkey-buttons.md`), so a row button is mouse-only.
 - `$.process.run(argv, init)` takes `cwd`, `env`, `stdin`, and `timeoutMs` in `init`, and resolves `exitCode` and `stdout`. Pass a `timeoutMs` so a stuck command cannot hang the press.
+- **Picture cards (CC 2.1.337, Types).** In the terminal, a `Button` can hold `Box` and `Image` elements as one control, for example `<Button key={id} plain onPress={pick}><Box flexDirection="column"><Image .../><Text>{name}</Text></Box></Button>` (the `ButtonProps` example in the vendored types). VS Code and the mobile apps draw the label alone. Any other element inside is refused, as is a `Box` that scrolls, blurs, or is `position: "absolute"`. Since CC 2.1.337 a file path in a mod's Markdown is also clickable, with no `Link` needed.
 
 ## Sources
 

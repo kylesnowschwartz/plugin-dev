@@ -41,6 +41,7 @@ When skills are invoked for background execution, Claude Code provides specific 
 - Skills that may run in background should be designed for asynchronous result delivery
 - Document expected latency for skills that perform long-running operations
 - Consider providing progress notifications via SendMessageTool "main" for long-running background skills
+- Since CC 2.1.337, Desktop, cloud, and Remote Control sessions (not third-party providers) let the user move a running skill to the background with "Run in background". A forked skill that must stay in the conversation sets `background: false` (`advanced-frontmatter.md`, background)
 
 ## Slash-Skill Stacking (CC 2.1.199)
 

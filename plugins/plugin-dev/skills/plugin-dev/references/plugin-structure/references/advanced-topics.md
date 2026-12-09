@@ -171,6 +171,18 @@ The `plugin-authoring` skill describes only the build it ships with. This histor
   - A pane with `placement: "full"` fills the terminal in fullscreen mode until the user presses Esc, and `Client` `autoFocus` gives its `Client` the keys from the start.
   - `prompt.attachment` hooks are asked again on resume after their plugin was updated.
   - A plugin's SessionStart hook runs when the plugin finishes loading after the session started, so a mod on that event can hear it twice; make the handler idempotent.
+- **CC 2.1.335:**
+  - A mod can call `on()` inside its own `session.start` hook, so hooks can be registered based on a fetch or an MCP call.
+  - `session.stop` carries `source` and `via`, saying who sent the Stop and how it arrived.
+  - Cloud sessions load the plugins and mods in a repository's `.claude/skills`; a hook that reaches out of its plugin's folder with `../` fails there and can block shell commands.
+  - **Fixes:** a toast no longer pushes a warning off the notification line outside fullscreen, a `placement: "full"` pane no longer docks after a long wait, and ctrl+x ctrl+a no longer says "plugin panel hidden" when there is no panel.
+- **CC 2.1.336:**
+  - `$.process.open` holds a long-lived child process, and `view.isScrolledBack` tells when the fullscreen transcript is scrolled away from the bottom.
+- **CC 2.1.337:**
+  - A mod's pane takes `overflowY="scroll"`, `ui.key` takes unbound chords, a running `Progress` shows a spinner, and file paths in a mod's Markdown are clickable.
+  - Picture cards: in the terminal, a `Button` can hold `Box` and `Image` elements as one control.
+  - Pane tabs keep their scroll place, tabs that do not fit are counted (`+5 more`), and PgUp and PgDn scroll while a text field has focus.
+  - **Fix:** a press, typed text, or pick on a mod's button, link, field, or list is no longer lost when a hook is still running and the mod redraws.
 
 ## Keybindings Plugin Context
 
@@ -225,7 +237,7 @@ The JSON input includes:
 - `model.display_name` — Current model name
 - `cost.total_cost_usd` — Session cost
 - `cost.total_lines_added` / `total_lines_removed` — Code changes
-- `context_window.used_percentage` — Context usage
+- `context_window.used_percentage` / `remaining_percentage` — Context usage, counted against the auto-compact window when there is one, like `/context` (CC 2.1.336; before, against the full window). For the full window, compute `total_input_tokens / context_window_size`
 - `context_window.total_input_tokens` / `total_output_tokens` — Token counts
 - `workspace.current_dir` / `project_dir` — Directory info
 - `version` — Claude Code version
@@ -304,7 +316,7 @@ The `agent` hook type spawns a full subagent for complex verification workflows.
 
 For comprehensive coverage including configuration, behavior, supported events, when to use agent hooks, and detailed examples, see the hook-development topic (`../../hook-development/references/advanced.md`). The per-event Types column in `../../hook-development/overview.md` (Hook Events Reference) is the authoritative list of which hook types each event accepts.
 
-**Quick summary:** Agent hooks spawn a subagent with full tool access (Read, Bash, Grep, etc.) for multi-step verification. They're significantly slower (30-120 seconds) but more capable than command or prompt hooks. Like prompt hooks, they need a live conversation, so the 20 events dispatched without one reject them. That covers every lifecycle, context, config, environment, worktree, MCP, display, notification, and model-switch event, plus `SubagentStart` and `StopFailure`. Of the 13 conversation events, `PermissionRequest` also refuses them at run time (CC 2.1.280), because an agent hook cannot return an allow or deny decision. The Types column linked above is the per-event list. Agent hooks are most useful on decision-control events such as `Stop` and `SubagentStop`.
+**Quick summary:** Agent hooks spawn a subagent with full tool access (Read, Bash, Grep, etc.) for multi-step verification. They're significantly slower (30-120 seconds) but more capable than command or prompt hooks. Like prompt hooks, they need a live conversation, so the 21 events dispatched without one reject them. That covers every lifecycle, context, config, environment, worktree, MCP, display, notification, and model-switch event, plus `SubagentStart`, `StopFailure`, and `Interrupt`. Of the 14 conversation events, `PermissionRequest` also refuses them at run time (CC 2.1.280), because an agent hook cannot return an allow or deny decision. The Types column linked above is the per-event list. Agent hooks are most useful on decision-control events such as `Stop` and `SubagentStop`.
 
 ## Auto-Update Behavior
 

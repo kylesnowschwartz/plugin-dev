@@ -268,6 +268,10 @@ Organizations can block specific plugins via `managed-settings.json`. Blocked pl
 
 **Marketplace blocking enforcement (CC 2.1.117):** Marketplace blocking is now enforced at install time. Plugins from blocked marketplaces (`blockedMarketplaces` in managed settings) cannot be installed via `plugin install`.
 
+**Options refused for blocked plugins (CC 2.1.337).** `claude plugin configure`, `claude plugin install --config`, and `/plugin install` refuse options for a plugin that the user's organization blocks.
+
+**`requiredByOrganization` (CC 2.1.335).** `claude plugin list --json` marks plugins the organization requires with `requiredByOrganization`. A script that checks what is installed can use it to tell required plugins apart from ones the user chose.
+
 Plugin developers distributing to enterprise users should document the plugin name clearly so admins can add it to their allow list if needed.
 
 ### Owner Wildcard Entries (CC 2.1.223)
@@ -368,6 +372,8 @@ The Discover tab considers the current working directory when suggesting plugins
 **Install with the marketplace source (CC 2.1.275):** `/plugin install <plugin> --marketplace <source>` offers to add the marketplace before installing the plugin. A README can give one command that works for users who have not added the marketplace yet, for example `/plugin install my-plugin --marketplace owner/repo`.
 
 **Same flag on the CLI (CC 2.1.292):** `claude plugin install <plugin> --marketplace <source>` adds the marketplace if needed, under the same policy checks as `claude plugin marketplace add` (an organization's `strictKnownMarketplaces` list, for example, can refuse it), then installs the plugin from it. A README install section can give the shell form, `claude plugin install my-plugin --marketplace owner/repo`, beside the slash-command form.
+
+**Install from a git address (CC 2.1.337):** in the terminal, `/plugin install <git address>` installs a plugin straight from a `git@`, `https://`, or `owner/repo` address, with no marketplace step, and the plugin can be used right away. Changelog (2.1.337): "Added `/plugin install <git address>` in the terminal: type or paste a `git@`, `https://` or `owner/repo` address to install a plugin and use it right away". The official docs do not describe it yet; a README that must work on older versions should keep the `--marketplace` form.
 
 **Catalog Refresh on Install (CC 2.1.221):** `/plugin install` now automatically refreshes a stale marketplace catalog before reporting "not found." This improves the installation experience when users try to install recently-added plugins that aren't yet in their local cache.
 

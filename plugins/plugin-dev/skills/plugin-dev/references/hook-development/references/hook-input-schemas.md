@@ -33,12 +33,13 @@ Every hook receives these fields:
 | `permission_suggestions` | array   | PermissionRequest                           | Suggested permission decisions                                                                                 |
 | `mcp_server`             | object  | All four                                    | The MCP server behind an `mcp__*` tool (optional)                                                              |
 
-`mcp_server` (CC 2.1.274) is present only when the tool is an MCP tool. PermissionDenied carries it too. It is an object with two strings:
+`mcp_server` (CC 2.1.274) is present only when the tool is an MCP tool. PermissionDenied carries it too. It is an object with two strings and, since CC 2.1.337, an optional flag:
 
 - `name`: the server's config key as authored. This is untrusted text, so escape it before display.
 - `source`: where the server's definition came from. Values include `sdk`, `plugin`, `user`, `project`, `local`, `dynamic`, `managed`, `enterprise`, `claudeai`, and `agent`. The set is open, so treat an unknown value as an unrecognized configured source, never as `sdk`.
+- `built_in` (CC 2.1.337, optional, only `true`): only on tool hook inputs. Claude Desktop or the VS Code extension started this session and says that this server is its own. Some of these servers run commands or control the computer, so check `name` and `tool_name` too before allowing a call. A missing `built_in` means unknown, not "not built in": cloud sessions, most nested sessions, older versions, and some of the app's own servers leave it out.
 
-A hook that trusts or blocks an MCP tool should key the decision on `source`, never on `name` or the `mcp__<server>__` prefix of `tool_name`, because any configuration can pick any server name. The field and its semantics were read from the CC 2.1.280 binary's hook input schemas.
+A hook that trusts or blocks an MCP tool should key the decision on `source`, never on `name` or the `mcp__<server>__` prefix of `tool_name`, because any configuration can pick any server name. The field and its semantics were read from the CC 2.1.280 binary's hook input schemas; `built_in` was read from the CC 2.1.337 binary. Changelog (2.1.337): "Added `built_in` to the MCP server details that hooks receive: Claude Desktop sets it on its own servers, some of which run commands or control the computer".
 
 ### PreSkillShellCommand (CC 2.1.332)
 
@@ -87,6 +88,16 @@ PreToolUse does not fire for these inline commands. Output and blocking rules ar
 | `agent_transcript_path` | string  | SubagentStop | Path to subagent transcript                     |
 
 `background_tasks` and `session_crons` are both optional and both empty when there is nothing to report. Together they let a hook tell "the session is done" apart from "the session is paused waiting for background work or a scheduled wakeup". Element fields for each are in `event-schemas.md` (Stop). Since CC 2.1.329 a Monitor's script appears in `background_tasks` with type `monitor`, not `shell`.
+
+### Interrupt (CC 2.1.335)
+
+| Field    | Type   | Description                                                                    |
+| -------- | ------ | ------------------------------------------------------------------------------ |
+| `source` | string | Who stopped the turn: `user`, `session`, or `system`; matcher field            |
+| `reason` | string | What ended it: `stop`, `permission_denied`, `rewind`, or `other`               |
+| `via`    | string | How the stop arrived, where known: `terminal` or `client` (optional)           |
+
+Read from the CC 2.1.337 binary; the official hooks reference does not document the event yet. Value meanings are in `event-schemas.md` (Interrupt).
 
 ### SubagentStart
 

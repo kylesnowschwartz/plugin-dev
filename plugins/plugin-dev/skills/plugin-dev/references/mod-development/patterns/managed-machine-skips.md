@@ -69,7 +69,7 @@ Other replacements, all on events that run:
 - Command hooks in `hooks.json` are not affected. A plain command hook is the fallback for a `classic.*` event with no native event.
 - The text of a typed-while-running message arrives inside a `<system-reminder>` wrapper in the `delivery` row. The same text also arrives bare on the door `queue`, as a `user` row with origin kind `engine`.
 - The debug log line names the mod and the event but not the door. To find which door a `session.append` hook is skipped on, register one hook per door, each in a mod of its own.
-- `on()` needs a string literal event name and an inline function literal. `claude plugin validate <folder>` lists each hook with its matcher.
+- `on()` needs a string literal event name and an inline function literal. `claude plugin validate <folder>` lists each hook with its matcher. Since CC 2.1.335 a mod can also call `on()` inside its own `session.start` hook; a probe hook registered there misses events that fired before it, so register probe hooks in `register`.
 - An event that did not fire in a test session is not known to run. Do not build on it until a session raises it.
 
 ## Sources

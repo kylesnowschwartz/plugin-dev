@@ -1,6 +1,6 @@
 # Hook Event Schemas Reference
 
-Complete input and output JSON schemas for all 34 Claude Code hook events.
+Complete input and output JSON schemas for all 35 Claude Code hook events.
 
 ## Common Fields
 
@@ -630,6 +630,10 @@ A PostToolUse hook that must finish longer work after an interrupt should run wi
 
 **Managed hooks and refused calls (CC 2.1.328).** PostToolUse hooks from managed settings no longer fire for calls that were refused before they ran, so they write no log entry, rewrite, block, or stop for those calls. PostToolBatch receives most of those calls, and does not mark them as refused. A managed audit hook should not count on PostToolUse to see refused calls.
 
+**Read's PDF page images (CC 2.1.335).** When Read returns page images from a PDF, a hook or script that needs them must read them while the call and the PostToolUse hooks it waits for are running, not later. Changelog (2.1.335): "Changed Read's PDF page images: hooks and scripts should read them while the call and the `PostToolUse` hooks it waits for run, not later".
+
+**Windows cloud sessions (CC 2.1.337).** In a Windows cloud session, approving a tool through that session's consent prompt replaces some PreToolUse hooks and skips their PostToolUse hooks. Local deny rules still apply. The source is the bundled prompt text for CC 2.1.337 ("approval replaces some before-action hooks and skips their after-action hooks"). The official docs do not describe it and do not say which hooks are replaced. A hook pair that expects a PostToolUse after every PreToolUse it allowed should not rely on that pairing there.
+
 **Matchers:** Tool names (same as PreToolUse)
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
 
@@ -721,7 +725,7 @@ A PostToolUse hook that must finish longer work after an interrupt should run wi
 
 ### Stop
 
-**When:** Main agent finishes responding (not fired on user interrupt).
+**When:** Main agent finishes responding (not fired on user interrupt). A turn that an interrupt ends fires [Interrupt](#interrupt-cc-21335) instead (CC 2.1.335).
 
 **Input:**
 
@@ -823,7 +827,42 @@ Use `impossible` when the goal is self-contradictory, requires a missing capabil
 
 **Output:** Ignored. This is an observability-only event. Output and exit codes have no effect.
 
+StopFailure covers turns that an API error ends. A turn that a person, another session, or the system stops fires [Interrupt](#interrupt-cc-21335) (CC 2.1.335).
+
 **Matchers:** `rate_limit`, `authentication_failed`, `billing_error`, `invalid_request`, `server_error`, `max_output_tokens`, `unknown`
+**Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.
+
+---
+
+### Interrupt (CC 2.1.335)
+
+**When:** An interrupt ends the main conversation's turn. It fires once per interrupted turn. It does not fire where the work goes on by itself or when Claude Code is exiting. Stop does not fire for these turns, so Interrupt is the event that sees them. Changelog (2.1.335): "Added an `Interrupt` hook event that fires when a turn is interrupted and says whether a person, another session or the system stopped it".
+
+**Input:**
+
+```json
+{
+  "session_id": "string",
+  "transcript_path": "string",
+  "cwd": "string",
+  "hook_event_name": "Interrupt",
+  "source": "user | session | system",
+  "reason": "stop | permission_denied | rewind | other",
+  "via": "terminal | client (optional)"
+}
+```
+
+- `source`: who stopped the turn. `user` is a person, and also any client request or denial that does not say who sent it, such as an SDK program's `interrupt()`. `session` is another session's Claude. `system` is a PermissionRequest hook, a plugin, a permission check, or an app or service that says it acted by itself.
+- `reason`: what ended the turn. `stop` is a Stop (Esc, Ctrl+C, or an interrupt request), `permission_denied` is a denied permission, `rewind` is a return to an earlier message or to edit the prompt, and `other` is anything else.
+- `via` (optional): how the stop arrived, where that is known. `terminal` is this terminal; `client` is a request from an app, a phone, an SDK program, or a service.
+
+The official hooks reference does not document this event yet. The field names, values, and descriptions above were read from the CC 2.1.337 binary's hook input schema and match `InterruptHookInput` in the vendored mod types (`../../mod-development/vendor/types/claude-code.d.ts`). Those types build it on the common base input, where `permission_mode` and `effort` are optional; whether a live Interrupt input carries them was not confirmed. The binary also skips the event inside subagents, and gives the dispatch a 30-second timeout. How that timeout combines with a hook's own `timeout` is not confirmed.
+
+**Output:** Ignored. Interrupt is an observability event: output and exit codes have no effect, so it cannot restart or continue the turn.
+
+**Use cases:** Log who or what stopped a turn, tell a person's Esc apart from a permission denial or a rewind, alert when another session or an automated check keeps stopping work.
+
+**Matchers:** `source` values: `user`, `session`, `system`
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.
 
 ---
@@ -1559,9 +1598,9 @@ Observability only. No decision control.
 
 ## SDK Parity Notes
 
-The CLI supports all 34 events. Neither SDK types all of them, so an event that works in a `hooks.json` may have no type in the SDK you are embedding.
+The CLI supports all 35 events. Neither SDK types all of them, so an event that works in a `hooks.json` may have no type in the SDK you are embedding.
 
-**Python SDK** (`claude-agent-sdk`) types exactly 10, as the `HookEvent` union in `types.py`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, PreCompact, Notification, SubagentStart, PermissionRequest. The other 24 events are untyped there.
+**Python SDK** (`claude-agent-sdk`) types exactly 10, as the `HookEvent` union in `types.py`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, PreCompact, Notification, SubagentStart, PermissionRequest. The other 25 events are untyped there.
 
 **TypeScript SDK** (`@anthropic-ai/claude-agent-sdk`) is closer to parity and additionally types TeammateIdle, TaskCompleted, ConfigChange, Elicitation, and ElicitationResult. Check the package's own type declarations for the current union rather than assuming an event is present.
 

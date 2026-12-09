@@ -165,6 +165,23 @@ Requires `context: fork` to be set. Only skills from the same plugin can be load
 
 **32-skill preload cap (CC 2.1.295):** a subagent preloads at most 32 skills from a `skills` list, and each skill loads once even when it is listed twice. A subagent that has the Skill tool can still invoke the skills beyond the cap. Keep the list to the skills the fork needs on every run.
 
+## background
+
+Controls whether a forked skill may run in the background:
+
+```yaml
+---
+name: release-check
+description: Runs the release checklist...
+context: fork
+background: false
+---
+```
+
+The official skills page documents `background` with a default of `true`. It applies only with `context: fork` and has no effect on an inline skill. With `background: false`, the invoking turn waits for the fork's result, and the skill stays in the conversation.
+
+**Run in background (CC 2.1.337).** Desktop, cloud, and Remote Control sessions offer "Run in background" for a running skill. Third-party providers do not offer it. `background: false` keeps that skill in the conversation. Changelog (2.1.337): "Added \"Run in background\" for a running skill in Desktop, cloud and Remote Control sessions, except on third-party providers; `background: false` in its frontmatter keeps it in the conversation". Set `background: false` on a forked skill whose result the next step needs right away, such as a check that gates the rest of the turn. MCP skills ignore the field (`skill-loading-and-runtime.md`, Skills from MCP Servers).
+
 ## user-invocable
 
 Control whether the skill appears in the slash command menu:
@@ -313,7 +330,7 @@ hooks:
 
 ### Supported Events
 
-All 34 hook events register in frontmatter scope; the loader applies no allowlist. What limits a skill's frontmatter hooks is **lifetime**, not the event list — a hook exists only while the skill is loaded. In practice three events do the work:
+All 35 hook events register in frontmatter scope; the loader applies no allowlist. What limits a skill's frontmatter hooks is **lifetime**, not the event list — a hook exists only while the skill is loaded. In practice three events do the work:
 
 | Event         | Purpose                                          |
 | ------------- | ------------------------------------------------ |
@@ -334,7 +351,7 @@ Session-lifecycle events (`SessionStart`, `Notification`) register without error
 | Aspect   | `hooks.json`                               | Frontmatter `hooks`                              |
 | -------- | ------------------------------------------ | ------------------------------------------------ |
 | Scope    | Global (always active when plugin enabled) | Skill-specific (active only during skill use)    |
-| Events   | All 34 hook events                         | All 34; only ones firing while loaded are useful |
+| Events   | All 35 hook events                         | All 35; only ones firing while loaded are useful |
 | Location | `hooks/hooks.json` file                    | YAML frontmatter in SKILL.md                     |
 | Use case | Plugin-wide validation, logging            | Skill-specific safety checks                     |
 

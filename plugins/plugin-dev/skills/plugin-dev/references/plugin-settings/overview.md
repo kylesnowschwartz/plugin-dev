@@ -389,7 +389,7 @@ file each time they run, so the new settings apply from the next hook run.
 
 Because the file can change while a session is running, including from the plugin's own hooks, write it atomically (write a temp file, then `mv` it into place) rather than editing it in place.
 
-Plugin hooks refresh within a session — run `/reload-plugins` after editing `hooks/hooks.json`. Hooks declared in `settings.json` load at session start and need a restart.
+Plugin hooks refresh within a session — run `/reload-plugins` after editing `hooks/hooks.json`. Before CC 2.1.336, a plugin's hooks were sometimes dropped after `/reload-plugins`; on older versions, restart if a hook stops firing after a reload. Hooks declared in `settings.json` load at session start and need a restart.
 
 ## Security Considerations
 
@@ -557,6 +557,8 @@ Two fixes affect how option values reach a plugin:
 
 - **Defaults in skills and agents.** `${user_config.KEY}` in a plugin's skill or agent content now uses the option's declared `default` when the user has not set it. Before CC 2.1.334 the default was not applied there, so the text read without the value.
 - **List options survive a save.** Saving a plugin's options no longer turns an untouched `multiple: true` option into one string. On older versions, a hook that reads a list option should accept a single string as well as a list.
+
+**Options refused for blocked plugins (CC 2.1.337).** `claude plugin configure`, `claude plugin install --config`, and `/plugin install` refuse options for a plugin that the user's organization blocks. A setup guide that configures options during install should expect that refusal in managed environments.
 
 Option schema and substitution rules: `../plugin-structure/references/manifest-reference.md` (userConfig).
 
