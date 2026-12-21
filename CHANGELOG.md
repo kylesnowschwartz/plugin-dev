@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` reads the hook events, hook types, and enums from the type file of the Agent SDK npm release built for the installed Claude Code version, and the skipped `mcp_tool` hook message and plugin option prefix from the binary's strings. The Claude Code binary holds compiled bytecode since about 2.1.349, so facts that came from code structure are gone from `docs/claude-code-facts.json`: the dispatch class of each event, the events that refuse HTTP hooks, the `userConfig` option schema, and the plugin variable list. `scripts/check-doc-drift.sh` drops check M, and checks B, C and D compare the event sections, the prose counts, and the validator script with the Types column of the Hook Events Reference table.
+
 ## [0.61.0] - 2026-12-07
 
 Sync with Claude Code 2.1.335-2.1.337. This release covers 17 Must Update items (one promoted from May Update by Stage 2), the 22 deterministic drift findings and 2 ground truth changes from the new `Interrupt` hook event, and both Stage 2-confirmed Doc Drift Audit items. All 27 May Update items were skipped. `docs/claude-code-facts.json` gained `Interrupt` (35 hook events; 21 dispatched without a conversation), and `scripts/check-doc-drift.sh` now reports no findings. The `Interrupt` input schema is not in the official docs; it was read from the CC 2.1.337 binary and the vendored mod types. The vendored mod reference is refreshed to Claude Code 2.1.337.

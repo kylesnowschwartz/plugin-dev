@@ -86,8 +86,8 @@ report is incomplete without them.
 `doc-drift.yml` runs the full gate on pull requests: it installs the latest Claude
 Code CLI, extracts facts to `/tmp/facts.json`, and runs
 `scripts/check-doc-drift.sh --facts /tmp/facts.json`, so the docs are judged
-against the binary rather than against the checked-in facts file. It also walks
-`jq`, `python3`, and `strings` one at a time first and fails naming the first tool
+against the release rather than against the checked-in facts file. It also walks
+`jq` and `python3` one at a time first and fails naming the first tool
 it cannot find. Both it and `upstream-sync.yml` capture the run summary from stderr
 to a file and echo it into the step summary, so the `ERROR` lines naming a check
 that could not run are visible on an exit-2 failure. `doc-drift.yml` also posts a

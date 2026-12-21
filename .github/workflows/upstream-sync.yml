@@ -41,7 +41,7 @@ jobs:
           # docs tree with it, so install it before the agent step runs.
           sudo apt-get update -qq
           sudo apt-get install -y ripgrep
-          for t in jq python3 strings; do
+          for t in jq python3; do
             command -v "$t" >/dev/null || { echo "missing: $t"; exit 1; }
           done
 

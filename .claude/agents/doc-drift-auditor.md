@@ -22,7 +22,7 @@ You are a documentation drift auditor. Your job is to find places where plugin-d
 ## Inputs
 
 - The docs tree: `plugins/plugin-dev/skills/plugin-dev/SKILL.md`, `references/**/*.md`, and `scripts/**`
-- Optionally, a path to `docs/claude-code-facts.json` (ground truth extracted from the Claude Code binary). It may be absent — degrade gracefully and note this in the output.
+- Optionally, a path to `docs/claude-code-facts.json` (ground truth extracted from a Claude Code release: hook events, hook types, permission modes, session and directory enums, the skipped `mcp_tool` hook message, and the plugin option variable prefix). It does not settle which hook types each event accepts, which events refuse HTTP hooks, or the `userConfig` option fields, so sweep those three topics for contradictions with extra care. It may be absent — degrade gracefully and note this in the output.
 
 ## Process
 

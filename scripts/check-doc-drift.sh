@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Compare plugin-dev documentation against facts extracted from the Claude Code
-# binary (scripts/extract-cc-facts.sh). stdout carries findings and nothing
+# Compare plugin-dev documentation against facts extracted from a Claude Code
+# release (scripts/extract-cc-facts.sh). stdout carries findings and nothing
 # else, one per line, so it can be redirected straight into a report file:
 #   DRIFT <check-id> <file>:<line> <message>
 # Diagnostics and the summary count go to stderr, where a check that could not
@@ -25,7 +25,7 @@ Usage: scripts/check-doc-drift.sh [options]
 
 Checks: A event-table, B event-sections, C event-counts, D script-allowlist,
 E ci-allowlist, F enums, G userconfig-validate, H manifest-examples-validate,
-I paths, J denylist, M userconfig-fields, N env-vars, O mod-vendor-version.
+I paths, J denylist, N env-vars, O mod-vendor-version.
 
 Selecting only G and/or H together with --skip-validate leaves nothing to run
 and is rejected.
@@ -121,7 +121,7 @@ from pathlib import Path
 REPO = Path(os.environ["DRIFT_REPO_ROOT"])
 SKIP_VALIDATE = os.environ["DRIFT_SKIP_VALIDATE"] == "1"
 ONLY = {c.strip().upper() for c in os.environ["DRIFT_ONLY"].split(",") if c.strip()}
-ALL_CHECKS = list("ABCDEFGHIJMNO")
+ALL_CHECKS = list("ABCDEFGHIJNO")
 
 FACTS_PATH = os.environ["DRIFT_FACTS"]
 
@@ -140,16 +140,11 @@ def fail_tooling(*messages):
 REQUIRED_FACT_LISTS = (
     "hook_events",
     "hook_types",
-    "http_hook_unsupported_events",
     "permission_modes",
     "session_start_sources",
     "session_end_reasons",
     "directory_added_sources",
-    "plugin_env_vars",
 )
-DISPATCH_CLASSES = frozenset({"conversation", "no-context", "outside-repl"})
-# The userConfig option schema the M check reads out of the manifest reference.
-REQUIRED_USER_CONFIG_LISTS = ("types", "required_fields")
 
 
 def load_facts(path):
@@ -171,53 +166,6 @@ def load_facts(path):
             problems.append(f"'{key}' must be a non-empty array")
         elif not all(isinstance(v, str) for v in value):
             problems.append(f"'{key}' must contain only strings")
-    dispatch = data.get("hook_event_dispatch")
-    if not isinstance(dispatch, dict) or not dispatch:
-        problems.append("'hook_event_dispatch' must be a non-empty object")
-        dispatch = {}
-    else:
-        bad = sorted(k for k, v in dispatch.items() if v not in DISPATCH_CLASSES)
-        if bad:
-            problems.append(
-                "'hook_event_dispatch' has values outside "
-                f"{sorted(DISPATCH_CLASSES)} for: {', '.join(bad)}"
-            )
-    if not problems:
-        events = set(data["hook_events"])
-        missing = sorted(events - set(dispatch))
-        if missing:
-            problems.append(
-                "'hook_event_dispatch' has no class for: " + ", ".join(missing)
-            )
-        stray = sorted(set(dispatch) - events)
-        if stray:
-            problems.append(
-                "'hook_event_dispatch' names events absent from 'hook_events': "
-                + ", ".join(stray)
-            )
-        unknown_http = sorted(set(data["http_hook_unsupported_events"]) - events)
-        if unknown_http:
-            problems.append(
-                "'http_hook_unsupported_events' names events absent from "
-                "'hook_events': " + ", ".join(unknown_http)
-            )
-
-    user_config = data.get("user_config")
-    if not isinstance(user_config, dict) or not user_config:
-        problems.append("'user_config' must be a non-empty object")
-    else:
-        fields = user_config.get("fields")
-        if not isinstance(fields, dict) or not fields:
-            problems.append("'user_config.fields' must be a non-empty object")
-        for key in REQUIRED_USER_CONFIG_LISTS:
-            value = user_config.get(key)
-            if not isinstance(value, list) or not value:
-                problems.append(f"'user_config.{key}' must be a non-empty array")
-            elif not all(isinstance(v, str) for v in value):
-                problems.append(f"'user_config.{key}' must contain only strings")
-        if not isinstance(user_config.get("key_pattern"), str):
-            problems.append("'user_config.key_pattern' must be a string")
-
     if not isinstance(data.get("plugin_option_env_prefix"), str) or not data["plugin_option_env_prefix"]:
         problems.append("'plugin_option_env_prefix' must be a non-empty string")
 
@@ -245,13 +193,9 @@ PERMISSION_MODES_DOC = SKILL / "references/agent-development/references/permissi
 CI_WORKFLOW = REPO / ".github/workflows/component-validation.yml"
 PLUGIN_STRUCTURE = SKILL / "references/plugin-structure"
 MANIFEST_REFERENCE = PLUGIN_STRUCTURE / "references/manifest-reference.md"
-PLUGIN_STRUCTURE_OVERVIEW = PLUGIN_STRUCTURE / "overview.md"
 
 EVENTS = list(FACTS["hook_events"])
 EVENT_SET = set(EVENTS)
-DISPATCH = FACTS["hook_event_dispatch"]
-HTTP_UNSUPPORTED = set(FACTS["http_hook_unsupported_events"])
-USER_CONFIG = FACTS["user_config"]
 
 findings = []
 errors = []
@@ -323,17 +267,11 @@ def parse_event_table():
     return header_line, rows
 
 
-# Two independent facts decide what an event accepts: whether it is dispatched
-# with a conversation (prompt and agent hooks) and whether HTTP hooks are
-# filtered out for it. The remaining types run on every event.
+# The facts name the hook types but not which of them each event accepts. The
+# Types column of the Hook Events Reference table is the documentation's one
+# statement of that, so checks B, C and D hold the event sections, the prose
+# counts and the validator script to it.
 ALL_HOOK_TYPES = frozenset(FACTS["hook_types"])
-# The roster the capability rules below encode. A type outside it has no rule,
-# so the rules stop being a sound basis for a verdict and check A says so.
-MODELLED_HOOK_TYPES = frozenset({"command", "mcp_tool", "http", "prompt", "agent"})
-CONVERSATION_HOOK_TYPES = frozenset({"prompt", "agent"})
-HTTP_HOOK_TYPES = frozenset({"http"})
-UNIVERSAL_HOOK_TYPES = ALL_HOOK_TYPES - CONVERSATION_HOOK_TYPES - HTTP_HOOK_TYPES
-HOOK_TYPES_MODELLED = ALL_HOOK_TYPES == MODELLED_HOOK_TYPES
 # Doc label for each runtime hook type, in the order the docs list them.
 HOOK_TYPE_LABELS = (
     ("Command", "command"),
@@ -343,6 +281,12 @@ HOOK_TYPE_LABELS = (
     ("Agent", "agent"),
 )
 LABEL_TO_TYPE = {label: t for label, t in HOOK_TYPE_LABELS}
+# The roster the labels cover. A type outside it has no label, so a Types cell
+# cannot name it and check A says so.
+MODELLED_HOOK_TYPES = frozenset(LABEL_TO_TYPE.values())
+CONVERSATION_HOOK_TYPES = frozenset({"prompt", "agent"})
+HOOK_TYPES_MODELLED = ALL_HOOK_TYPES == MODELLED_HOOK_TYPES
+ALL_TYPES_CELL = "All"
 
 
 def hook_types_label_list(types):
@@ -352,32 +296,39 @@ def hook_types_label_list(types):
 def types_cell_text(types):
     """How the docs spell a set of accepted hook types: 'All', or the labels."""
     if types == ALL_HOOK_TYPES:
-        return "All"
+        return ALL_TYPES_CELL
     return hook_types_label_list(types)
 
 
-def event_capability(event):
-    """(Types-cell text, accepted hook types) for an event, from the facts.
+def cell_hook_types(cell):
+    """The hook types a Types cell names, or None when it names an unknown label."""
+    if cell == ALL_TYPES_CELL:
+        return ALL_HOOK_TYPES
+    labels = [part.strip() for part in cell.split(",") if part.strip()]
+    if not labels or any(label not in LABEL_TO_TYPE for label in labels):
+        return None
+    return frozenset(LABEL_TO_TYPE[label] for label in labels)
 
-    Checks A, B and D all read this so the table, the event sections and the
-    validator script can never be judged against different rules. The set is
-    what the runtime accepts in config; a type it accepts but skips in some
-    situations (mcp_tool before MCP servers exist) still belongs here, and the
-    section prose carries the caveat.
+
+_documented_types = None
+
+
+def documented_types(event):
+    """The hook types the event table says an event accepts, or None.
+
+    None means the table has no readable row for the event, which check A
+    reports; the checks that compare against the table then skip the event.
     """
-    conversation = DISPATCH.get(event) == "conversation"
-    http_ok = event not in HTTP_UNSUPPORTED
-    types = set(UNIVERSAL_HOOK_TYPES)
-    if conversation:
-        types |= ALL_HOOK_TYPES & CONVERSATION_HOOK_TYPES
-    if http_ok:
-        types |= ALL_HOOK_TYPES & HTTP_HOOK_TYPES
-    accepted = frozenset(types)
-    return types_cell_text(accepted), accepted
+    global _documented_types
+    if _documented_types is None:
+        _documented_types = {}
+        for _line_no, name, cell in parse_event_table()[1]:
+            _documented_types.setdefault(name, cell_hook_types(cell))
+    return _documented_types.get(event)
 
 
 def check_hook_types():
-    """Guard the hook-type roster the capability rules are written against.
+    """Guard the hook-type roster the Types column labels are written against.
 
     Reported under A because the Types cells it judges spell the roster out.
     """
@@ -390,13 +341,9 @@ def check_hook_types():
         parts.append("retired type(s) " + ", ".join(dropped))
     report(
         "A", FACTS_PATH, 1,
-        "hook types changed: " + "; ".join(parts) + " — the Types column rules "
+        "hook types changed: " + "; ".join(parts) + " — the Types column labels "
         f"cover {sorted_join(MODELLED_HOOK_TYPES)}; update them and the docs together",
     )
-
-
-def expected_types_cell(event):
-    return event_capability(event)[0]
 
 
 def event_headings():
@@ -448,12 +395,17 @@ def check_event_table():
             # The Types cell spells out a roster the facts no longer agree with,
             # so comparing cells would report noise on top of the real drift.
             continue
-        expected = expected_types_cell(event)
-        if types_cell != expected:
+        types = cell_hook_types(types_cell)
+        if types is None:
             report(
                 "A", OVERVIEW, line_no,
-                f"{event} Types cell is '{types_cell}', expected '{expected}' "
-                f"(dispatch={DISPATCH.get(event)})",
+                f"{event} Types cell '{types_cell}' is not '{ALL_TYPES_CELL}' or a list of "
+                f"known labels ({sorted_join(LABEL_TO_TYPE)})",
+            )
+        elif types_cell != types_cell_text(types):
+            report(
+                "A", OVERVIEW, line_no,
+                f"{event} Types cell is '{types_cell}', expected '{types_cell_text(types)}'",
             )
     for event in EVENTS:
         if event not in seen:
@@ -467,7 +419,7 @@ HOOK_TYPES_MARKER = "**Hook types:**"
 
 def check_section_hook_types(lines, event, start, end):
     """The `**Hook types:**` line in an event section names exactly the types
-    the runtime accepts for that event. Prose after an em dash is rationale."""
+    the event table lists for that event. Prose after an em dash is rationale."""
     for offset in range(start, end):
         line = lines[offset]
         if not line.startswith(HOOK_TYPES_MARKER):
@@ -483,12 +435,12 @@ def check_section_hook_types(lines, event, start, end):
             )
             return
         listed = frozenset(LABEL_TO_TYPE[label] for label in labels)
-        expected = event_capability(event)[1]
-        if listed != expected:
+        expected = documented_types(event)
+        if expected is not None and listed != expected:
             report(
                 "B", EVENT_SCHEMAS, offset + 1,
-                f"{event} Hook types line lists '{listed_text}', expected "
-                f"'{hook_types_label_list(expected)}' (dispatch={DISPATCH.get(event)})",
+                f"{event} Hook types line lists '{listed_text}', but the event table in "
+                f"{rel(OVERVIEW)} lists '{hook_types_label_list(expected)}'",
             )
         return
     report(
@@ -511,8 +463,8 @@ def check_event_sections():
             )
             continue
         if not HOOK_TYPES_MODELLED:
-            # The roster changed, so the capability rules cannot say what a
-            # section should list; check A already reports the roster drift.
+            # The roster changed, so the labels cannot spell what a section
+            # should list; check A already reports the roster drift.
             continue
         bounds = section_bounds(lines, name)
         if bounds is None:
@@ -530,12 +482,19 @@ COUNT_EXEMPT_SUBSTRINGS = (
 
 
 def check_event_counts():
-    dispatch_sizes = {}
-    for cls in set(DISPATCH.values()):
-        dispatch_sizes[cls] = sum(1 for v in DISPATCH.values() if v == cls)
-    # Docs also group the two classes that lack a conversation into one number.
-    no_conversation = dispatch_sizes.get("no-context", 0) + dispatch_sizes.get("outside-repl", 0)
-    allowed = {len(EVENTS), no_conversation} | set(dispatch_sizes.values())
+    # Besides the total, prose counts the events that share one Types cell, and
+    # the events that accept prompt and agent hooks or do not.
+    group_sizes = {}
+    conversation = 0
+    for event in EVENTS:
+        types = documented_types(event)
+        if types is None:
+            continue
+        group_sizes[types] = group_sizes.get(types, 0) + 1
+        if CONVERSATION_HOOK_TYPES <= types:
+            conversation += 1
+    documented = sum(group_sizes.values())
+    allowed = {len(EVENTS), conversation, documented - conversation} | set(group_sizes.values())
     for path in markdown_files(SKILL):
         for idx, line in enumerate(read_lines(path), start=1):
             if any(s in line for s in COUNT_EXEMPT_SUBSTRINGS):
@@ -545,8 +504,8 @@ def check_event_counts():
                 if count not in allowed:
                     report(
                         "C", path, idx,
-                        f"'{m.group(0)}' does not match {len(EVENTS)} events "
-                        f"or a dispatch class size ({sorted_join(str(c) for c in allowed)})",
+                        f"'{m.group(0)}' does not match {len(EVENTS)} events or the size of "
+                        f"a group in the event table ({sorted_join(str(c) for c in allowed)})",
                     )
 
 
@@ -567,8 +526,8 @@ def check_script_allowlist():
         report("D", VALIDATE_SH, decl_line, f"VALID_EVENTS names unknown event {event}")
 
     if not HOOK_TYPES_MODELLED:
-        # Arm expectations come from the capability rules the changed hook-type
-        # roster invalidated, so only check A's roster finding is trustworthy.
+        # Arm expectations come from Types cells the changed hook-type roster
+        # invalidated, so only check A's roster finding is trustworthy.
         return
 
     # The hook-type support switch: each arm lists events, then restricts the
@@ -586,16 +545,21 @@ def check_script_allowlist():
         report("D", VALIDATE_SH, decl_line, "hook-type support switch arms not found")
         return
     # An arm restricts the hook types its events accept, so an event belongs to
-    # the arm whose type list equals the event's accepted types. Events that
-    # accept everything belong to no arm at all.
-    accepted = {event: event_capability(event)[1] for event in EVENTS}
+    # the arm whose type list equals the types the event table lists for it.
+    # Events that accept everything belong to no arm at all. An event without a
+    # readable table row is check A's finding and is left out here.
+    accepted = {
+        event: documented_types(event)
+        for event in EVENTS
+        if documented_types(event) is not None
+    }
     listed_anywhere = set()
     for arm in arms:
         arm_line = text[: arm.start()].count("\n") + 1
         arm_events = set(re.findall(r"[A-Za-z]+", arm.group(1)))
         arm_types = frozenset(re.findall(r"[a-z_]+", arm.group(2)))
         listed_anywhere |= arm_events
-        expected = {e for e in EVENTS if accepted[e] == arm_types}
+        expected = {e for e in accepted if accepted[e] == arm_types}
         for event in sorted(expected - arm_events):
             report(
                 "D", VALIDATE_SH, arm_line,
@@ -604,16 +568,18 @@ def check_script_allowlist():
         for event in sorted(arm_events - expected):
             report(
                 "D", VALIDATE_SH, arm_line,
-                f"hook-type switch arm ({sorted_join(arm_types)}) should not list {event} "
-                f"(dispatch={DISPATCH.get(event, 'unknown event')}, accepts "
-                f"{sorted_join(accepted.get(event, ALL_HOOK_TYPES))})",
+                f"hook-type switch arm ({sorted_join(arm_types)}) should not list {event}"
+                + (
+                    f" (the event table lists {sorted_join(accepted[event])})"
+                    if event in accepted else " (no event table row)"
+                ),
             )
-    for event in sorted(e for e in EVENTS if accepted[e] != ALL_HOOK_TYPES):
+    for event in sorted(e for e in accepted if accepted[e] != ALL_HOOK_TYPES):
         if event not in listed_anywhere:
             report(
                 "D", VALIDATE_SH, decl_line,
                 f"no hook-type switch arm restricts {event} to "
-                f"{sorted_join(accepted[event])} (dispatch={DISPATCH.get(event)})",
+                f"{sorted_join(accepted[event])}, the types the event table lists",
             )
 
 
@@ -722,7 +688,7 @@ def check_permission_modes():
             for value in sorted(values - expected):
                 report("F", path, idx, f"permission_mode enum has unknown value '{value}'")
     # No sample at all means the scan proved nothing, which would otherwise
-    # read as agreement with the binary.
+    # read as agreement with the runtime.
     if sample_count == 0:
         report("F", EVENT_SCHEMAS, 1, "no permission_mode enum sample found anywhere in the skill")
 
@@ -1117,112 +1083,6 @@ def check_denylist():
                     report("J", path, idx, f"removed or non-existent name '{name}' appears here")
 
 
-# ------------------------------------------------------------ M. userconfig-fields
-
-OPTION_FIELDS_MARKER = "**Option fields:**"
-
-
-def table_rows_after(lines, start_index):
-    """(line_no, cells) for the markdown table that opens after start_index."""
-    rows = []
-    in_table = False
-    for offset in range(start_index, len(lines)):
-        line = lines[offset]
-        if not line.startswith("|"):
-            if in_table:
-                break
-            continue
-        in_table = True
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if not cells or set(cells[0]) <= set("- :"):
-            continue
-        rows.append((offset + 1, cells))
-    return rows
-
-
-def code_tokens(text):
-    return {token.strip("`") for token in INLINE_CODE_RE.findall(text)}
-
-
-def check_userconfig_fields():
-    lines = read_lines(MANIFEST_REFERENCE)
-    marker = next(
-        (i for i, line in enumerate(lines) if line.startswith(OPTION_FIELDS_MARKER)),
-        None,
-    )
-    if marker is None:
-        report("M", MANIFEST_REFERENCE, 1, f"'{OPTION_FIELDS_MARKER}' table not found")
-        return
-    rows = table_rows_after(lines, marker)
-    # The header row names the columns rather than a field.
-    header = rows[0][1] if rows else []
-    if not rows or not header or header[0].strip("`") != "Field":
-        report("M", MANIFEST_REFERENCE, marker + 1, "option fields table has no Field column")
-        return
-    body = rows[1:]
-
-    documented = {}
-    required_documented = set()
-    for line_no, cells in body:
-        field = cells[0].strip("`")
-        documented[field] = (line_no, cells)
-        if len(cells) > 2 and cells[2].strip().lower() == "yes":
-            required_documented.add(field)
-
-    expected_fields = set(USER_CONFIG["fields"])
-    for field in sorted(expected_fields - set(documented)):
-        report("M", MANIFEST_REFERENCE, marker + 1, f"option fields table has no row for '{field}'")
-    for field in sorted(set(documented) - expected_fields):
-        report(
-            "M", MANIFEST_REFERENCE, documented[field][0],
-            f"option fields table documents '{field}', which the schema does not accept",
-        )
-
-    expected_required = set(USER_CONFIG["required_fields"])
-    for field in sorted(expected_required - required_documented):
-        if field in documented:
-            report(
-                "M", MANIFEST_REFERENCE, documented[field][0],
-                f"'{field}' is required by the schema but the table's Required column does not say Yes",
-            )
-    for field in sorted(required_documented - expected_required):
-        report(
-            "M", MANIFEST_REFERENCE, documented[field][0],
-            f"table marks '{field}' as required, but the schema accepts a manifest without it",
-        )
-
-    expected_types = set(USER_CONFIG["types"])
-    type_row = documented.get("type")
-    if type_row is None:
-        report("M", MANIFEST_REFERENCE, marker + 1, "option fields table has no 'type' row")
-    else:
-        line_no, cells = type_row
-        listed = code_tokens(cells[1]) if len(cells) > 1 else set()
-        for value in sorted(expected_types - listed):
-            report("M", MANIFEST_REFERENCE, line_no, f"'type' row does not list option type '{value}'")
-        for value in sorted(listed - expected_types):
-            report("M", MANIFEST_REFERENCE, line_no, f"'type' row lists unknown option type '{value}'")
-
-    pattern = USER_CONFIG["key_pattern"]
-    if pattern not in Path(MANIFEST_REFERENCE).read_text(encoding="utf-8"):
-        report("M", MANIFEST_REFERENCE, marker + 1, f"option key pattern '{pattern}' is not documented")
-
-    # The overview bullet is the short form of the same schema, so it has to
-    # name every option type a reader will meet in the full table.
-    bullet = next(
-        ((idx, line) for idx, line in enumerate(read_lines(PLUGIN_STRUCTURE_OVERVIEW), start=1)
-         if line.lstrip().startswith("- ") and "`userConfig`" in line),
-        None,
-    )
-    if bullet is None:
-        report("M", PLUGIN_STRUCTURE_OVERVIEW, 1, "no `userConfig` bullet found")
-        return
-    idx, line = bullet
-    listed = code_tokens(line)
-    for value in sorted(expected_types - listed):
-        report("M", PLUGIN_STRUCTURE_OVERVIEW, idx, f"`userConfig` bullet does not name option type '{value}'")
-
-
 # ------------------------------------------------------------------- N. env-vars
 
 ENV_SECTION_HEADING_RE = re.compile(r"^#+\s+Plugin Environment Variables\s*$")
@@ -1230,7 +1090,7 @@ HOOK_ENV_MARKER = "**Environment variables**"
 
 
 def env_var_names():
-    return list(FACTS["plugin_env_vars"]) + [FACTS["plugin_option_env_prefix"]]
+    return [FACTS["plugin_option_env_prefix"]]
 
 
 def manifest_env_section(lines):
@@ -1347,7 +1207,6 @@ CHECKS = {
     "H": ("manifest-examples-validate", check_manifest_examples_validate),
     "I": ("paths", check_paths),
     "J": ("denylist", check_denylist),
-    "M": ("userconfig-fields", check_userconfig_fields),
     "N": ("env-vars", check_env_vars),
     "O": ("mod-vendor-version", check_mod_vendor_version),
 }

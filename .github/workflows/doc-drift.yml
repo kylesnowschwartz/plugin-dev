@@ -36,7 +36,7 @@ jobs:
       - name: Check required tools
         run: |
           set -euo pipefail
-          for t in jq python3 strings; do
+          for t in jq python3; do
             command -v "$t" >/dev/null || { echo "missing: $t"; exit 1; }
           done
 
@@ -95,7 +95,7 @@ jobs:
           CLAUDE_CODE_EXECUTABLE: ${{ env.CLAUDE_CODE_EXECUTABLE }}
         run: |
           set -uo pipefail
-          # Ground truth comes from the installed binary, not from the checked-in
+          # Ground truth comes from the installed release, not from the checked-in
           # facts file, so a pull request cannot pass by editing both sides.
           set +e
           scripts/extract-cc-facts.sh \

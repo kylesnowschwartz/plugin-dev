@@ -64,15 +64,27 @@ request carries the older ones' findings too.
 ## Documentation Drift Guard
 
 The plugin's reference docs describe Claude Code's runtime behavior. Two scripts
-keep those claims tied to the binary rather than to the changelog, so a fact that
-was wrong from the start, or that changed upstream without a changelog line, is
-still caught.
+keep those claims tied to the release itself rather than to the changelog, so a
+fact that was wrong from the start, or that changed upstream without a changelog
+line, is still caught.
 
 | Script                        | Reads                   | Writes                        |
 | ----------------------------- | ----------------------- | ----------------------------- |
-| `scripts/extract-cc-facts.sh` | The Claude Code binary  | `docs/claude-code-facts.json` |
+| `scripts/extract-cc-facts.sh` | The Claude Code binary's strings, and the type file of the Agent SDK npm release built for the same version | `docs/claude-code-facts.json` |
 | `scripts/sync-mod-api.sh`     | The built-in `plugin-authoring` skill, loaded in a one-turn headless session | `references/mod-development/vendor/` |
 | `scripts/check-doc-drift.sh`  | The facts file and docs | One `DRIFT` line per finding on stdout, a run summary on stderr |
+
+The binary holds compiled bytecode, so the facts are limited to what a
+published type or a whole string states: the hook events, the hook types, the
+permission modes, the session start sources, the session end reasons, the
+directory-added sources, the wording of the skipped `mcp_tool` hook message, and
+the plugin option variable prefix. The facts do not say which hook types each
+event accepts, which events refuse HTTP hooks, or which fields a `userConfig`
+option takes. For hook types per event, the drift check holds the event
+sections, the prose counts, and the validator script to the Types column of the
+Hook Events Reference table. `userConfig` examples are checked by
+`claude plugin validate`. The `doc-drift-auditor` agent and the changelog stages
+cover the rest.
 
 ```bash
 # Ground truth from the installed CLI
@@ -150,7 +162,7 @@ against the release they claim to describe and checks G and H run. The gate does
 not install `latest`: that would fail every pull request the moment upstream ships
 a release, until the sync caught up, and finding new releases is the sync's job.
 Both workflows open with a
-preflight step that walks `jq`, `python3`, and `strings` one at a time and fails
+preflight step that walks `jq` and `python3` one at a time and fails
 naming the first tool it cannot find; `upstream-sync.yml` also installs ripgrep,
 which the runner image does not carry and the pipeline's agents sweep the docs
 tree with.

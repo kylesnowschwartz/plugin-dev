@@ -1,46 +1,9 @@
 {
-  "claude_code_version": "2.1.337",
+  "claude_code_version": "2.1.353",
   "directory_added_sources": [
     "slash_command",
     "register_repo_root"
   ],
-  "hook_event_dispatch": {
-    "ConfigChange": "outside-repl",
-    "CwdChanged": "outside-repl",
-    "DirectoryAdded": "outside-repl",
-    "Elicitation": "outside-repl",
-    "ElicitationResult": "outside-repl",
-    "FileChanged": "outside-repl",
-    "InstructionsLoaded": "outside-repl",
-    "Interrupt": "outside-repl",
-    "MessageDisplay": "no-context",
-    "Notification": "outside-repl",
-    "PermissionDenied": "conversation",
-    "PermissionRequest": "conversation",
-    "PostCompact": "outside-repl",
-    "PostModelSwitch": "no-context",
-    "PostToolBatch": "conversation",
-    "PostToolUse": "conversation",
-    "PostToolUseFailure": "conversation",
-    "PreCompact": "outside-repl",
-    "PreModelSwitch": "no-context",
-    "PreSkillShellCommand": "conversation",
-    "PreToolUse": "conversation",
-    "SessionEnd": "outside-repl",
-    "SessionStart": "no-context",
-    "Setup": "no-context",
-    "Stop": "conversation",
-    "StopFailure": "outside-repl",
-    "SubagentStart": "no-context",
-    "SubagentStop": "conversation",
-    "TaskCompleted": "conversation",
-    "TaskCreated": "conversation",
-    "TeammateIdle": "conversation",
-    "UserPromptExpansion": "conversation",
-    "UserPromptSubmit": "conversation",
-    "WorktreeCreate": "outside-repl",
-    "WorktreeRemove": "outside-repl"
-  },
   "hook_events": [
     "PreToolUse",
     "PostToolUse",
@@ -81,13 +44,9 @@
   "hook_types": [
     "command",
     "prompt",
-    "mcp_tool",
+    "agent",
     "http",
-    "agent"
-  ],
-  "http_hook_unsupported_events": [
-    "SessionStart",
-    "Setup"
+    "mcp_tool"
   ],
   "mcp_tool_unavailable_message": "mcp_tool hooks are not available for the '<event>' hook event (no MCP client context)",
   "permission_modes": [
@@ -97,11 +56,6 @@
     "default",
     "dontAsk",
     "plan"
-  ],
-  "plugin_env_vars": [
-    "CLAUDE_PROJECT_DIR",
-    "CLAUDE_PLUGIN_ROOT",
-    "CLAUDE_PLUGIN_DATA"
   ],
   "plugin_option_env_prefix": "CLAUDE_PLUGIN_OPTION_",
   "session_end_reasons": [
@@ -117,32 +71,5 @@
     "clear",
     "compact",
     "fork"
-  ],
-  "user_config": {
-    "fields": {
-      "default": "Default value used when the user provides nothing",
-      "description": "Help text shown beneath the field in the config dialog",
-      "max": "Maximum value (number type only)",
-      "min": "Minimum value (number type only)",
-      "multiple": "For string type: allow an array of strings",
-      "options": "For string type: the only values the field takes. /config shows the field as a picker over them, and a stored value outside them counts as unset",
-      "required": "If true, validation fails when this field is empty",
-      "sensitive": "If true, masks dialog input and stores value in secure storage (keychain/credentials file) instead of settings.json",
-      "title": "Human-readable label shown in the config dialog",
-      "type": "Type of the configuration value"
-    },
-    "key_pattern": "^[A-Za-z_]\\w*$",
-    "required_fields": [
-      "type",
-      "title",
-      "description"
-    ],
-    "types": [
-      "string",
-      "number",
-      "boolean",
-      "directory",
-      "file"
-    ]
-  }
+  ]
 }
