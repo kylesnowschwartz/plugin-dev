@@ -156,6 +156,8 @@ These identifier rules are plugin-dev conventions, checked by `scripts/validate-
 ❌ Invalid: ag (too short), -start (starts with hyphen), my_agent (underscore)
 ```
 
+**Frontmatter over 64 KB (CC 2.1.340):** An agent, skill, or command from a project or plugin does not load when the frontmatter at the top of its file is over 64 KB; `/status` names the file. Keep long instructions in the body.
+
 **Windows line endings (CC 2.1.333):** An agent file saved with CRLF line endings whose frontmatter holds an unquoted colon or glob had its frontmatter ignored, `name` included, before CC 2.1.333. Save agent files with LF endings, or quote such values, for users on older versions.
 
 **Description:** 10-5,000 characters; must include triggering conditions and examples. Best: 200-1,000 characters with 2-4 examples.

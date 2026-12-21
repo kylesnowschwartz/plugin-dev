@@ -28,6 +28,14 @@ claude -p "Analyze this codebase for security issues" --allowedTools "Read,Grep,
 
 A `claude -p` or Agent SDK session that hits an internal error now reports the error and exits with code 1. Before CC 2.1.277 it could hang with no result. CI steps can rely on the exit code to fail the job, but a job timeout is still worth keeping for older pinned versions.
 
+### Skill and Command Prompt Failures Exit 1 (CC 2.1.346)
+
+With text or JSON output, `claude -p` exits with status 1, not 0, when a skill or custom command cannot build its prompt, such as when one of its inline shell commands fails. A CI step that ran such a skill used to pass; check the exit code so a broken skill fails the job.
+
+### Inline Shell Lines With Piped Arguments (CC 2.1.348)
+
+In `claude -p` and piped runs, a skill's or command's `[BANG]` shell lines that use piped arguments, beyond one plain word, are left for Claude to run instead of running as the skill or command loads. Changelog (2.1.348): "pass arguments you trust in the prompt instead". A skill used in CI should not depend on such a line having run at load.
+
 ### Workaround for Skills
 
 Instead of invoking `/review` in headless mode, describe the task:

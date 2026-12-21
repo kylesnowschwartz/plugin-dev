@@ -137,14 +137,16 @@ Even with these fixes, do not put credentials in a marketplace source URL. Mint 
 
 The entry can declare `commands`, `agents`, `skills`, `outputStyles`, `experimental.themes`, and `hooks`. What happens to them depends on whether the plugin folder has its own `plugin.json` — see Strict Mode Details below.
 
-| Field          | Type             | Description                                  |
-| -------------- | ---------------- | -------------------------------------------- |
-| `commands`     | string or array  | Custom paths to command files or directories |
-| `agents`       | string or array  | Custom paths to agent files                  |
-| `skills`       | string or array  | Custom paths to skill directories            |
-| `outputStyles` | string or array  | Custom paths to output style files           |
-| `hooks`        | string or object | Hooks configuration or path to hooks file    |
-| `mcpServers`   | string or object | MCP server configurations or path            |
+| Field          | Type             | Description                                         |
+| -------------- | ---------------- | --------------------------------------------------- |
+| `commands`     | string or array  | Custom paths to command files or directories        |
+| `agents`       | string or array  | Custom paths to agent files                         |
+| `skills`       | string or array  | Custom paths to skill directories                   |
+| `outputStyles` | string or array  | Custom paths to output style files                  |
+| `hooks`        | object           | Inline hooks configuration object (see note below)  |
+| `mcpServers`   | string or object | MCP server configurations or path                   |
+
+An entry's `hooks` must be an inline object. Per the official marketplace reference, "The file-path and array forms are not yet supported in a marketplace entry"; such an entry's hooks never load, and since CC 2.1.349 `claude plugin validate` warns about it. Keep a hooks file inside the plugin (`hooks/hooks.json`) instead.
 
 `mcpServers` and `lspServers` in an entry apply only when the plugin folder has no `plugin.json` and the entry stands in as the manifest.
 

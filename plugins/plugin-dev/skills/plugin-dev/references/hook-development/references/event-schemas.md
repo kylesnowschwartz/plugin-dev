@@ -59,7 +59,7 @@ All fields are optional. Omitted fields use defaults.
 | 2     | Blocking error. stderr content fed to Claude or user     |
 | Other | Non-blocking error. Shown in verbose/debug mode only     |
 
-**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. See `advanced.md` (onFailure).
+**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. Without the setting a failure lets the action through, with one exception since CC 2.1.353: an `mcp_tool` hook whose server's connection or session is lost blocks the guarded action in some cases; set `"onFailure": "continue"` to let it go ahead. See `advanced.md` (onFailure).
 
 **SessionStart/Setup/SubagentStart stderr fix (CC 2.1.199):** These hooks now properly show stderr in the transcript when exiting with code 2. Previously, stderr was silently hidden for these specific hooks, making debugging difficult. Error messages now appear correctly in the transcript.
 
@@ -243,9 +243,12 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
   "cwd": "string",
   "permission_mode": "string",
   "hook_event_name": "UserPromptSubmit",
-  "prompt": "string (the user's input)"
+  "prompt": "string (the user's input)",
+  "attachments": "array (CC 2.1.348: images and documents sent with the prompt)"
 }
 ```
+
+- `attachments` (CC 2.1.348): the images and documents sent with the prompt, with a file path for each image, so a hook can inspect a pasted image on disk. The official hooks docs: "On v2.1.348 or later, they receive an `attachments` array for images and documents sent with the prompt". Read the element fields defensively and treat the array as absent on older versions.
 
 **Output:**
 
@@ -345,11 +348,17 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
     "query": "string (WebSearch)",
     "prompt": "string (Agent)"
   },
-  "tool_use_id": "string"
+  "tool_use_id": "string",
+  "model": "string (CC 2.1.345, model ID)",
+  "context_window": {
+    "context_window_size": "number (CC 2.1.345)"
+  }
 }
 ```
 
 `tool_input` fields vary by tool. The above shows common fields; MCP tools have server-defined inputs.
+
+**`model` and `context_window` (CC 2.1.345).** Tool, permission, and Stop hooks receive the session's `model` and `context_window.context_window_size`. Changelog (2.1.345): "Added `model` and `context_window.context_window_size` to what tool, permission and Stop hooks receive". The schemas here show them on PreToolUse, PermissionRequest, PostToolUse, and Stop; the changelog does not list the events one by one, and the official hooks page lists `model` only for SessionStart. Treat both fields as optional so a hook still runs on older versions.
 
 > **CC 2.1.88:** The `file_path` field for Write, Edit, and Read tools now provides **absolute paths**.
 
@@ -381,13 +390,15 @@ Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to t
 
 **Deprecated fields:** Top-level `decision: "approve|block"` still works but `hookSpecificOutput.permissionDecision` takes precedence.
 
-**`updatedInput` under auto mode (CC 2.1.287).** The auto-mode classifier reviews the input the model wrote. When a hook rewrites it, the review covers different input from what would run, so the classifier gives no verdict. Claude retries once; if the call is denied again, Claude stops and tells the user that a PreToolUse hook (or a mod) rewrites the call and that they can turn it off or leave auto mode. Auto mode is the default starting mode for most interactive sessions with no configured permission mode (CC 2.1.284-2.1.285); since CC 2.1.302, `claude -p` and Agent SDK sessions on third-party providers, with telemetry off, or on a fresh install start in `default` mode instead. See `advanced.md` (PreToolUse Decision Control) before shipping an `updatedInput` hook.
+**`updatedInput` under auto mode (CC 2.1.287, CC 2.1.340, CC 2.1.353).** The auto-mode classifier reviews the input the model wrote. From CC 2.1.287, when a hook rewrote it, the review covered different input from what would run, so the classifier gave no verdict; Claude retried once, and if the call was denied again, Claude stopped and told the user that a PreToolUse hook (or a mod) rewrites the call and that they could turn it off or leave auto mode. CC 2.1.340 fixed auto mode refusing many actions a hook had changed, and CC 2.1.353 fixed auto mode refusing a call once, so that Claude had to send it again, after a hook changed that call or an earlier one in the same reply. Since CC 2.1.339 Claude Code warns about hooks that edit tool input after auto mode's built-in safety check ends. Auto mode is the default starting mode for most interactive sessions with no configured permission mode (CC 2.1.284-2.1.285); since CC 2.1.302, `claude -p` and Agent SDK sessions on third-party providers, with telemetry off, or on a fresh install start in `default` mode instead. See `advanced.md` (PreToolUse Decision Control) before shipping an `updatedInput` hook.
 
 **Fails closed on matching errors (CC 2.1.288).** If matching the hook against a call fails, or the tool's input cannot be serialized to JSON, the call is blocked. Before CC 2.1.288 the hook was skipped and the call went ahead. The same applies to PermissionRequest.
 
 **Managed deny ends the turn (CC 2.1.296).** A PreToolUse hook in managed settings that denies a call with `"continue": false`, or a managed `prompt` hook that blocks one, now ends the turn as well as refusing the call. Before CC 2.1.296 the call was refused but the turn went on.
 
 **Monitor commands (CC 2.1.314).** A PreToolUse or PermissionRequest hook with a `Bash` matcher (including `Bash|PowerShell`, `^Bash$`, or `Bash.*`) also runs on shell commands Claude starts with the Monitor tool. It can `deny` or `ask`, but its `allow` and `updatedInput` have no effect on those commands. Before CC 2.1.314 such a hook did not run for Monitor commands at all, so a Bash guard could be bypassed through Monitor. To allow or rewrite a Monitor command, use a matcher that includes Monitor (`Bash|Monitor`, `.*`, or none) and name Monitor in `if`, as in `Monitor(tail *)`. A `Bash` matcher does not run for a Monitor WebSocket watch, and a PostToolUse hook with a `Bash` matcher does not run for Monitor. See `advanced.md` (Declarative `if` Field).
+
+**Frontmatter hooks under auto mode (CC 2.1.345).** Auto mode ignores approvals from hooks declared in a skill's, command's, or agent's frontmatter: their `allow` has no effect, and the classifier or a permission prompt decides. Hooks in settings files and plugins can still approve. The same applies to PermissionRequest. A guard that must approve calls under auto mode, the default starting mode for interactive sessions, belongs in a plugin's `hooks/hooks.json` or in settings.
 
 **Cowork cloud sessions under auto mode (CC 2.1.314).** There, a hook's `allow` of an MCP tool call counts as no answer: the auto-mode classifier or a permission prompt decides. A hook cannot pre-approve an MCP call in that environment.
 
@@ -475,7 +486,11 @@ The field list comes from the official hooks reference; it does not enumerate th
       "destination": "session|localSettings|projectSettings|userSettings",
       "mode": "string (optional)"
     }
-  ]
+  ],
+  "model": "string (CC 2.1.345)",
+  "context_window": {
+    "context_window_size": "number (CC 2.1.345)"
+  }
 }
 ```
 
@@ -582,7 +597,11 @@ The field list comes from the official hooks reference; it does not enumerate th
   "tool_input": {},
   "tool_response": "any (tool's return value)",
   "tool_use_id": "string",
-  "duration_ms": "number (CC 2.1.119, how long the tool execution took)"
+  "duration_ms": "number (CC 2.1.119, how long the tool execution took)",
+  "model": "string (CC 2.1.345)",
+  "context_window": {
+    "context_window_size": "number (CC 2.1.345)"
+  }
 }
 ```
 
@@ -627,6 +646,8 @@ The field list comes from the official hooks reference; it does not enumerate th
 - **`Esc`** cancels the hooks at once.
 
 A PostToolUse hook that must finish longer work after an interrupt should run with `async: true`, which means it cannot block or rewrite the result. Before CC 2.1.319, PostToolUse did not run on calls that finished after an interrupt.
+
+**Commands moved to the background (CC 2.1.349, CC 2.1.352).** When a Bash command, such as one with `sleep`, moves to the background, PostToolUse hooks get little or no output from it (CC 2.1.349), and since CC 2.1.352 they see an empty success with no output. A hook that checks a command's output cannot rely on it for such calls. `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` avoids this but turns off all background tasks.
 
 **Managed hooks and refused calls (CC 2.1.328).** PostToolUse hooks from managed settings no longer fire for calls that were refused before they ran, so they write no log entry, rewrite, block, or stop for those calls. PostToolBatch receives most of those calls, and does not mark them as refused. A managed audit hook should not count on PostToolUse to see refused calls.
 
@@ -758,11 +779,16 @@ A PostToolUse hook that must finish longer work after an interrupt should run wi
       "recurring": true,
       "prompt": "string (submitted when the cron fires, capped at 1000 chars)"
     }
-  ]
+  ],
+  "model": "string (CC 2.1.345)",
+  "context_window": {
+    "context_window_size": "number (CC 2.1.345)"
+  }
 }
 ```
 
 - `stop_hook_active`: Whether a Stop hook is currently processing (prevents infinite recursion)
+- `model` and `context_window.context_window_size` (CC 2.1.345): the session's model and context window size; see PreToolUse
 - `background_tasks` (optional): in-flight background work — running, pending, or backgrounded — registered in this session. It lets a hook tell "the session is done" apart from "the session is paused waiting for background work to wake it". The array is empty when nothing is in flight. Values capped at 1000 characters carry an in-string `… [+N chars]` marker. Since CC 2.1.329 a Monitor's script is listed with `type: "monitor"`; before that it appeared as `shell`.
 - `session_crons` (optional): session-scoped cron tasks (CronCreate, ScheduleWakeup, `/loop`) that will wake this session later. Empty when none are scheduled. `recurring` is `false` for one-shot wakeups whose `schedule` encodes a single fire time, and `true` for tasks that re-fire on every match.
 
@@ -800,7 +826,7 @@ When `decision` is `"block"`, Claude receives `reason` as feedback and attempts 
 
 Use `impossible` when the goal is self-contradictory, requires a missing capability, or the assistant has exhausted all approaches. The evaluator independently verifies impossibility rather than trusting the assistant's self-assessment.
 
-**Block cap (CC 2.1.143):** Stop hooks have an 8-block safety cap. Turns end with a warning after 8 consecutive blocks to prevent infinite loops. Override with the `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` environment variable if needed. Since CC 2.1.333 the same cap, and the same variable, also stop an `asyncRewake` hook from waking Claude more than 8 times in a row (see `advanced.md`, asyncRewake).
+**Block cap (CC 2.1.143):** Stop hooks have an 8-block safety cap. Turns end with a warning after 8 consecutive blocks to prevent infinite loops. Override with the `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` environment variable if needed. Since CC 2.1.333 the same cap, and the same variable, also stop an `asyncRewake` hook from waking Claude more than 8 times in a row (see `advanced.md`, asyncRewake). Since CC 2.1.353 the cap also limits SubagentStop blocks of a subagent that reports through `SubagentHandback` (see SubagentStop).
 
 **Matchers:** Not supported.
 **Hook types:** Command, HTTP, MCP tool, Prompt, Agent
@@ -941,6 +967,8 @@ Same semantics as Stop: blocking causes the subagent to continue working with `r
 **Note:** Stop hooks defined in a subagent context automatically convert to SubagentStop events.
 
 **Runs once per subagent (CC 2.1.311):** A SubagentStop hook runs once, when the subagent finishes. Before CC 2.1.311 it ran about twice a minute for each running subagent. That was a bug, but keep handlers idempotent when supporting older versions.
+
+**Subagents that report through `SubagentHandback` (CC 2.1.353):** A SubagentStop hook can block a subagent that ends by handing its report back through the `SubagentHandback` tool, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times (the Stop block cap). For such a subagent, `last_assistant_message` now holds the handback report. Before CC 2.1.353 the hook could not block it, and `last_assistant_message` held the subagent's closing text, not the delivered report; the official hooks page still describes that older behavior. A hook that checks the delivered result can read it from `last_assistant_message` on CC 2.1.353 and later.
 
 **Empty agent type (CC 2.1.275):** A SubagentStop hook with a specific `matcher` fires only for subagents whose `agent_type` matches it. Before CC 2.1.275, such a hook also fired for every stopping subagent whose agent type was empty. To handle those subagents, register the hook with no matcher (or `*`) and branch on `agent_type` in the script.
 

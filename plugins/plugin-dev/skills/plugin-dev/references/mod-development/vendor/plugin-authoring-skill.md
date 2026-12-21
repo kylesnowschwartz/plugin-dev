@@ -50,6 +50,8 @@ Each example, in `<SKILL_DIR>/examples/`, is one complete hooks module; with the
 | values a drawing reads | `atom(ref, initial)`, `read($, atom)` while drawing, `update($, atom, fn)` from a handler or another event; the write redraws the readers; each value declared in the contract | `pane-state.d.ts` |
 | work on a timer, a tool the model calls, a subagent type, model calls, files, processes | `$.clock`, `$.tool`, `$.agent`, `$.model`, `$.fs`, `$.process` | `<SKILL_DIR>/reference.md` |
 
+Outside the terminal a tree draws as app UI, already framed, in a proportional font. Lay it out with `Box` and `gap`, a row's Buttons at its right edge; art made of characters goes in `<Box mono>`. A task's bar is `Progress`. A level, such as usage, is a colored Box of whole-percent `width` inside a `backgroundColor="promptBorder"` one, `height` 0.3 (on the terminal, `userMessageBackground` and 1).
+
 ## Checking it and reading what the engine refused
 
 `claude plugin validate <mod folder>` reads the manifest and module's source as the engine will and reports what the module hooks, calls, adds to or withholds from `$`, and all the engine would refuse. Type-check the mod: with its types laid, `tsc -p <mod folder>`; else (the first write, `claude -p`, an SDK host), with the `tsconfig.json` from the types file's header, kept outside the mod folder, its `include` naming that file and the mod's `hooks`. Test what was asked in a `*.test.ts` like the example `pane.test.tsx`, seeding what an earlier version stored: run `claude plugin test <mod folder>`. A finished mod is at its full path, loaded or not by the hot-reloading answer: enabled, it is loaded when the turn ends, with nothing to run; any other answer, it is not loaded.

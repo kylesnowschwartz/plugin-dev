@@ -111,7 +111,7 @@ Component configuration fields:
 
 - `commands` - Custom paths to command files or directories
 - `agents` - Custom paths to agent files
-- `hooks` - Hooks configuration or path to hooks file
+- `hooks` - Inline hooks configuration object. A file path or an array never loads in a marketplace entry, and `claude plugin validate` warns about it since CC 2.1.349
 - `mcpServers` - MCP server configurations
 
 For complete field reference, see `references/schema-reference.md`.
@@ -262,6 +262,8 @@ Organizations can restrict plugin sources via managed settings:
 
 **`prependPlugins`, `appendPlugins`, and `pluginDigests` (CC 2.1.325).** Plugins of a remote marketplace that managed settings declare, enable, and list in `prependPlugins` or `appendPlugins` count as the organization's. `pluginDigests` is deprecated and ignored.
 
+**`pluginRedirects` (CC 2.1.352).** A managed setting that moves users from a plugin to a vetted copy in a marketplace the organization manages, keeping the plugin's enabled state and non-secret options. Changelog (2.1.352): "organizations can move users from a plugin to a vetted copy in a marketplace they manage, keeping its enabled state and non-secret options". The changelog names only non-secret options as kept, so users may need to enter secrets again. Before CC 2.1.353, when the old marketplace stopped listing the plugin and `forceRemoveDeletedPlugins` was on, the plugin's settings, secrets, and data could be deleted before the redirect moved it. The official docs do not describe the setting yet, including its value format.
+
 ### Organization Plugin Blocking (CC 2.1.85)
 
 Organizations can block specific plugins via `managed-settings.json`. Blocked plugins cannot be installed or enabled and are hidden from marketplace views. This is separate from marketplace restrictions — even plugins from approved marketplaces can be individually blocked.
@@ -364,7 +366,7 @@ The Discover tab considers the current working directory when suggesting plugins
 ### Distribution
 
 - **GitHub hosting** - Simplest distribution via `/plugin marketplace add owner/repo`
-- **Team settings** - Configure `extraKnownMarketplaces` in `.claude/settings.json`
+- **Team settings** - Configure `extraKnownMarketplaces` in `.claude/settings.json`. Since CC 2.1.349, interactive sessions no longer load uninstalled plugins from the project's `enabledPlugins`; team members install them or run `/reload-plugins` (see `references/distribution-patterns.md`, Pattern 2)
 - **Local testing** - Add with `/plugin marketplace add ./path` during development
 
 **`--add-dir` directories need their own trust (CC 2.1.319):** a directory added with `--add-dir` registers its plugin marketplaces only once that directory's own trust dialog has been accepted. A team that relies on marketplace settings in such a directory should tell users to accept its trust dialog; before CC 2.1.319 the marketplaces registered without it.

@@ -7,9 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-21
+
+Sync with Claude Code 2.1.339-2.1.353 (the changelog has no 2.1.338 or 2.1.342-2.1.344 entries; 2.1.350 and 2.1.351 are bug fixes only). This release covers 22 Must Update items: 20 from Stage 1, 1 added by Stage 2 from the changelog (auto mode no longer refusing calls a hook changed), and 1 promoted from May Update by Stage 2 (`/plugin install` at user scope and open sessions loading new plugins). One part of a May Update item was applied with it. The other May Update items were skipped. There were no deterministic drift findings and no Doc Drift Audit items, and `docs/claude-code-facts.json` changed only in `claude_code_version`. Several items rest on the changelog alone where the official docs are older: MCP skills GA, the SubagentStop handback change, `mcp_tool` hooks failing closed on a lost connection, user-settings precedence for `disableAllHooks` and `disableSkillShellExecution`, MCP parameter permission rules, and the 64-subagent default. This release also ships the drift-guard change that was pending under Unreleased. The vendored mod reference is refreshed to Claude Code 2.1.353.
+
+### Added
+
+- **hook-development**: `UserPromptSubmit` input `attachments` (CC 2.1.348); `model` and `context_window.context_window_size` on PreToolUse, PermissionRequest, PostToolUse, and Stop inputs (CC 2.1.345); PostToolUse sees an empty success for a command moved to the background (CC 2.1.349, CC 2.1.352); SubagentStop can block a subagent that reports through `SubagentHandback`, and `last_assistant_message` holds the report (CC 2.1.353); HTTP hook hosts belong in `sandbox.network.allowedDomains` with the Bash sandbox on (CC 2.1.339)
+- **hook-development / skill-development / agent-development**: auto mode ignores approvals from hooks declared in skills, commands, and agents; hooks in settings and plugins can still approve (CC 2.1.345)
+- **marketplace-structure / plugin-structure**: the managed `pluginRedirects` setting (CC 2.1.352) and its 2.1.353 data-loss fix
+- **mcp-integration / agent-development**: deny and ask rules on one parameter of an MCP tool, such as `mcp__github__create_pull_request(repo:acme*)` (CC 2.1.352)
+- **plugin-structure**: `claude plugin validate --strict` fails a `commands`, `outputStyles`, or `workflows` file whose extension means it never loads (CC 2.1.353); `headless-ci-mode.md` sections on `claude -p` exiting 1 when a skill or command cannot build its prompt (CC 2.1.346) and on inline shell lines with piped arguments being left for Claude (CC 2.1.348)
+- **skill-development / command-development / agent-development**: skills, commands, and agents from a project or plugin do not load with frontmatter over 64 KB (CC 2.1.340)
+
 ### Changed
 
+- **skill-development / mcp-integration**: skills from MCP servers are generally available (CC 2.1.353), and third-party clouds need managed `disableDirectMcpSkills: false` and exclude `claude -p` (CC 2.1.347)
+- **hook-development**: `mcp_tool` hooks can block the guarded action when their server's connection or session is lost, even without `onFailure: "block"`; set `"onFailure": "continue"` to let it go ahead (CC 2.1.353). Failing background hooks are shown, and Claude gets the message of an `async` hook that exits 2 (CC 2.1.345). The `updatedInput` under auto mode sections now record the CC 2.1.340 and CC 2.1.353 fixes and the CC 2.1.339 warning, and describe the 2.1.287 retry-once behavior as past
+- **hook-development / skill-development / command-development / plugin-settings**: `disableAllHooks`, `disableSkillShellExecution`, and `"skipWebFetchPreflight": false` in user settings win over a project's `.claude/settings.json`, but not over `settings.local.json` (CC 2.1.353)
+- **skill-development / command-development**: `$N` is one digit (use `$ARGUMENTS[10]`), and `$N` after one or two capitals stays literal (CC 2.1.347); `claude -p` notes for inline shell lines and prompt-build failures (CC 2.1.346, CC 2.1.348)
+- **marketplace-structure / plugin-structure / plugin-settings**: project `enabledPlugins` no longer auto-installs plugins in interactive sessions once `extraKnownMarketplaces` are set up, and startup no longer downloads a user's `enabledPlugins` plugin when only the project declares its marketplace (CC 2.1.349). `team-marketplace.md` and `distribution-patterns.md` no longer promise auto-install
+- **plugin-structure / hook-development**: open sessions load newly installed plugins on their own and `/plugin install <name>@<marketplace>` installs at user scope right away (CC 2.1.339); the note that the official docs still describe the next session or `/reload-plugins` is gone
+- **agent-development**: the default limit on concurrent subagents is 64, or 32 with 4 GB of memory or less, set by `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (CC 2.1.349)
 - **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` reads the hook events, hook types, and enums from the type file of the Agent SDK npm release built for the installed Claude Code version, and the skipped `mcp_tool` hook message and plugin option prefix from the binary's strings. The Claude Code binary holds compiled bytecode since about 2.1.349, so facts that came from code structure are gone from `docs/claude-code-facts.json`: the dispatch class of each event, the events that refuse HTTP hooks, the `userConfig` option schema, and the plugin variable list. `scripts/check-doc-drift.sh` drops check M, and checks B, C and D compare the event sections, the prose counts, and the validator script with the Types column of the Hook Events Reference table.
+
+### Fixed
+
+- **plugin-structure / command-development**: `claude plugin validate` reports files in `bin/` as a note, not a warning, so `--strict` no longer fails on them (CC 2.1.346). The overview, `manifest-reference.md`, and `marketplace-considerations.md` no longer say `--strict` fails such a plugin on current versions
+- **marketplace-structure**: a marketplace entry's `hooks` is typed as an inline object; the file-path and array forms never load, and `claude plugin validate` warns about them (CC 2.1.349)
 
 ## [0.61.0] - 2026-12-07
 

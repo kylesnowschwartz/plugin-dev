@@ -538,7 +538,7 @@ For team plugins, install at `project` scope and commit `.claude/settings.json`:
 }
 ```
 
-Team members get the plugin when they clone the repo.
+Team members get the plugin when they clone the repo and install it. Since CC 2.1.349, interactive sessions no longer load uninstalled plugins from a project's `enabledPlugins` once its `extraKnownMarketplaces` are set up; team members run `claude plugin install` or `/reload-plugins`. See `../../marketplace-structure/references/distribution-patterns.md` (Pattern 2).
 
 **Untrusted workspaces (CC 2.1.323):** on self-hosted runners started with `--trust-workspace false`, and in VS Code sessions in an untrusted folder, the repository's settings can no longer disable the user's hooks or turn plugins on or off. A project-scope `enabledPlugins` entry takes effect only once the workspace is trusted, so do not rely on it to enable a plugin on such runners.
 
@@ -555,6 +555,8 @@ Organizations can use managed settings to:
 **Tampered settings cache (CC 2.1.295):** a tampered cache of server-managed settings could make a person's own plugin count as organization-managed. Since CC 2.1.295 it no longer does, so organization-managed status comes only from the organization's real settings.
 
 **`prependPlugins` and `appendPlugins` (CC 2.1.325):** plugins of a remote marketplace that managed settings declare, enable, and list in `prependPlugins` or `appendPlugins` now count as the organization's. `pluginDigests` is deprecated and ignored, so managed settings that pinned plugins by digest no longer enforce that pin.
+
+**`pluginRedirects` (CC 2.1.352):** a managed setting that moves users from a plugin to a vetted copy in a marketplace the organization manages, keeping its enabled state and non-secret options. Since CC 2.1.353 the plugin's settings, secrets, and data are no longer deleted before the redirect can move it when its old marketplace stopped listing it and `forceRemoveDeletedPlugins` was on. See `../../marketplace-structure/overview.md` (Managed Marketplace Restrictions).
 
 **Malformed display fields (CC 2.1.326):** enabled plugins that were refused for a malformed `plugin.json` display field, such as `author` or `homepage`, now load with their hooks and MCP servers. Administrators should check the plugins they deploy. See `manifest-reference.md` (Manifest Validation).
 

@@ -34,7 +34,7 @@ The server name `workspace` is reserved by Claude Code. Do not use `"workspace"`
 
 **`anthropic-skills` lists no skills or prompts (CC 2.1.282).** An MCP server configured under the name `anthropic-skills` still exposes its tools, but Claude Code lists none of its skills or prompts. Rename the server to list them again. CC 2.1.282 applied the same rule to `claude-ai`, and CC 2.1.283 reverted that, so a `claude-ai` server lists its skills and prompts normally.
 
-**Servers can provide skills (beta, CC 2.1.332).** An MCP server's skills show as `server:skill` in the `/` menu. The changelog announces this in CC 2.1.332; the official skills page says it requires v2.1.331 or later. MCP skills ignore many skill frontmatter fields, including `allowed-tools`, `hooks`, and `model`, and do not run inline `[BANG]` commands. Full list: `../skill-development/references/skill-loading-and-runtime.md` (Skills from MCP Servers).
+**Servers can provide skills (CC 2.1.332, generally available CC 2.1.353).** An MCP server's skills show as `server:skill` in the `/` menu. The changelog announces this as a beta in CC 2.1.332, and the official skills page says it requires v2.1.331 or later; since CC 2.1.353 it is generally available. On Bedrock, Vertex, Foundry, and other clouds, MCP skills load only when an admin sets `disableDirectMcpSkills` to `false` in managed settings, and never in `claude -p` (CC 2.1.347). MCP skills ignore many skill frontmatter fields, including `allowed-tools`, `hooks`, and `model`, and do not run inline `[BANG]` commands. Full list: `../skill-development/references/skill-loading-and-runtime.md` (Skills from MCP Servers).
 
 ## MCP Server Configuration Methods
 
@@ -247,7 +247,9 @@ Pre-allow only necessary MCP tools — specific names, not wildcards:
 ❌ allowed-tools: mcp__plugin_api_server__*
 ```
 
-**Server-level rules match the exact server name (CC 2.1.299).** A permission allow rule or agent `tools:` entry of the form `mcp__<server>` reaches only the server with exactly that normalized name: `mcp__a` no longer allows a server named `a__b` or `a_`. For a server whose normalized name contains `__`, write `mcp__<whole normalized name>__*`. Deny and ask rules for such a server now apply too; before CC 2.1.299 they silently did not. Full rule table: `../agent-development/references/permission-modes-rules.md` (MCP Tool Patterns).
+**Server-level rules match the exact server name (CC 2.1.299).** A permission allow rule or agent `tools:` entry of the form `mcp__<server>` reaches only the server with exactly that normalized name: `mcp__a` no longer allows a server named `a__b` or `a_`. For a server whose normalized name contains `__`, write `mcp__<whole normalized name>__*`. Deny and ask rules for such a server now apply too; before CC 2.1.299 they silently did not.
+
+**Parameter rules for MCP tools (CC 2.1.352).** Deny and ask rules in settings files can target one parameter of an MCP tool, such as `mcp__github__create_pull_request(repo:acme*)`. The official permissions page still says settings files skip `mcp__` rules with parentheses; the changelog is newer. Allow rules are not covered by the change. Full rule table: `../agent-development/references/permission-modes-rules.md` (MCP Tool Patterns).
 
 ### URL-Mode Elicitation (CC 2.1.281, extended 2.1.287)
 

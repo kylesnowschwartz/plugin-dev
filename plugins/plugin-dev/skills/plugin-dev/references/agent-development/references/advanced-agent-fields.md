@@ -137,6 +137,7 @@ All hook events are supported in agent frontmatter. Key behavior difference:
 
 - **`Stop`** hooks are automatically converted to **`SubagentStop`** at runtime, since agents are subprocesses. `SubagentStop` runs once, when the subagent finishes; before CC 2.1.311 it ran about twice a minute for each running subagent
 - Hooks only run while the agent is active and are cleaned up when the agent finishes
+- **Approvals under auto mode (CC 2.1.345):** auto mode ignores approvals from hooks declared in agents, skills, and commands, so an agent's `PreToolUse` or `PermissionRequest` hook that returns `allow` has no effect there. Hooks in settings and plugins (`hooks/hooks.json`) can still approve
 
 **Main-thread agent hook firing (CC 2.1.116):** Agent frontmatter `hooks:` now fire when running as the main session agent via `--agent`. Previously, agent frontmatter hooks only fired when the agent ran as a subagent. This extends hook functionality to standalone agent sessions.
 
@@ -619,7 +620,7 @@ Claude Code enforces per-session limits to prevent runaway usage:
 | Resource | Limit | Behavior when exceeded |
 |----------|-------|----------------------|
 | WebSearch calls | 200 per session (`CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION`); in interactive sessions the budget refills at 100 calls/hour (CC 2.1.290) | Additional calls are refused until the budget refills; without refill (non-interactive sessions by default, or `CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR=0`) the cap is final |
-| Concurrent subagents | 20 (default) | New spawns wait (CC 2.1.217) |
+| Concurrent subagents | 64 (default), or 32 with 4 GB of memory or less; set with `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (CC 2.1.349; 20 before that) | New spawns wait (CC 2.1.217) |
 | Nested subagent depth | 3 levels (CC 2.1.219) | Deeper nesting blocked |
 | Workflow concurrent agents | 16 per run (default) | Additional agents queue |
 
@@ -674,6 +675,7 @@ Subagents deliver their full final report to their caller through one `SubagentH
 - Put everything the caller needs (findings, file paths, status) in the handback report. Text written after it does not reach the caller
 - A system prompt that says "end with a summary" now means "put the summary in the handback"
 - Write the report as data, not directives (see the section above), so the review has no reason to flag or withhold it
+- A `SubagentStop` hook can block a subagent that ends through `SubagentHandback` since CC 2.1.353, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times, and its `last_assistant_message` input holds the handback report. Before CC 2.1.353 such a hook could not block the subagent, and the field held the closing text, not the report. See `../../hook-development/references/event-schemas.md` (SubagentStop)
 
 ### Non-Fork Subagent Delegation (CC 2.1.235)
 

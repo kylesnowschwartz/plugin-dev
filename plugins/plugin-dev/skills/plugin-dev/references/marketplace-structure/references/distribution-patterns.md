@@ -125,6 +125,8 @@ Pre-configure required plugins for a project:
 }
 ```
 
+Since CC 2.1.349, interactive sessions no longer load uninstalled plugins from a project's `enabledPlugins` once its `extraKnownMarketplaces` are set up: team members install them (`/plugin install <name>@<marketplace>` or `claude plugin install`) or run `/reload-plugins`. Startup also no longer downloads a plugin from a user's own `enabledPlugins` when only the project declares its marketplace or the project sets custom environment variables; run `claude plugin install`. Per the official plugin loading docs, a plugin with an external source is fetched only when user settings, `--settings`, or managed settings set it to `true`. A README for such a project should list the install commands.
+
 ### Pattern 3: Monorepo Marketplace
 
 For organizations with many plugins in one repository:

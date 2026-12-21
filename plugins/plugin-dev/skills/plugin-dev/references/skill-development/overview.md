@@ -97,7 +97,7 @@ Only `name` and `description` are required. Every optional field below is docume
 | `paths` | No | Glob patterns; skill loads only when working on matching files |
 | `argument-hint` | No | Autocomplete hint text in the `/` menu (cosmetic) |
 
-Frontmatter fields accept `kebab-case`, `snake_case`, and `camelCase` (CC 2.1.186); kebab-case is recommended. Plugin skills declared via `"skills": ["./"]` use the frontmatter `name` for invocation, not the directory basename (CC 2.1.94). Skills can be referenced in settings.json allow rules via `Skill(name)` syntax. See `references/advanced-frontmatter.md` for all of the above plus visual-output-generator patterns.
+Frontmatter fields accept `kebab-case`, `snake_case`, and `camelCase` (CC 2.1.186); kebab-case is recommended. Plugin skills declared via `"skills": ["./"]` use the frontmatter `name` for invocation, not the directory basename (CC 2.1.94). Skills can be referenced in settings.json allow rules via `Skill(name)` syntax. A skill from a project or plugin does not load if its frontmatter is over 64 KB; `/status` names the file (CC 2.1.340). See `references/advanced-frontmatter.md` for all of the above plus visual-output-generator patterns.
 
 ## Skill Creation Process
 
@@ -126,7 +126,7 @@ Skill descriptions share a character budget that scales at 1% of the active mode
 
 ## Dynamic Content
 
-Skills support `$ARGUMENTS`/`$1` variable substitution, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` paths, and inline command injection via `` [BANG]`command` `` blocks. Organizations can disable inline shell execution. For the full substitution list, the literal-`$` escape (CC 2.1.163), and `disableSkillShellExecution` (CC 2.1.91), see `references/skill-loading-and-runtime.md`.
+Skills support `$ARGUMENTS`/`$1` variable substitution, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` paths, and inline command injection via `` [BANG]`command` `` blocks. Organizations can disable inline shell execution. `$N` is one digit since CC 2.1.347 (use `$ARGUMENTS[10]` for later arguments). For the full substitution list, the literal-`$` escape (CC 2.1.163), `disableSkillShellExecution` (CC 2.1.91; user settings win over the project's `.claude/settings.json` since CC 2.1.353), and headless `claude -p` behavior (CC 2.1.346, CC 2.1.348), see `references/skill-loading-and-runtime.md`.
 
 ## Loading, Precedence, and Runtime Behavior
 

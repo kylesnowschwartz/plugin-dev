@@ -533,6 +533,10 @@ fi
 
 Settings follow precedence: Managed > CLI flags > Local (`.claude/settings.local.json`) > Project (`.claude/settings.json`) > User (`~/.claude/settings.json`). Plugin hooks and MCP servers are merged across scopes, not replaced. A plugin-settings `.local.md` file is separate from this system -- it's a custom per-project state file your plugin reads directly.
 
+**User-protective keys (CC 2.1.353).** `disableAllHooks`, `disableSkillShellExecution`, and `"skipWebFetchPreflight": false` in user settings now win over a project's `.claude/settings.json`, but not over `.claude/settings.local.json`. A committed project file can no longer turn a plugin's hooks or its skills' inline shell commands back on after the user turned them off.
+
+**Project `enabledPlugins` (CC 2.1.349).** Interactive sessions no longer load uninstalled plugins from a project's `enabledPlugins` once its `extraKnownMarketplaces` are set up; users install them or run `/reload-plugins`. Startup also no longer downloads a plugin from a user's own `enabledPlugins` when only the project declares its marketplace or the project sets custom environment variables. See `../marketplace-structure/references/distribution-patterns.md` (Pattern 2).
+
 ### Plugin Option Values Scope Restriction (CC 2.1.207)
 
 **Breaking change:** `pluginConfigs` are no longer read from project-level `.claude/settings.json`. Only these sources are honored:
