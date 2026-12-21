@@ -155,9 +155,11 @@ Skills in `.claude/skills/` directories now load automatically without marketpla
 
 This streamlines local plugin development and testing. Skills loaded this way follow the standard precedence rules.
 
-## Skills from MCP Servers (Beta, CC 2.1.332)
+## Skills from MCP Servers (CC 2.1.332, Generally Available CC 2.1.353)
 
-MCP servers can provide skills (beta). The changelog announces this in CC 2.1.332; the official skills page says it requires Claude Code v2.1.331 or later. An MCP skill shows as `server:skill` in the `/` menu, while other skills keep their names.
+MCP servers can provide skills. The changelog announces this as a beta in CC 2.1.332, and the official skills page says it requires Claude Code v2.1.331 or later. Since CC 2.1.353 skills from MCP servers are generally available, no longer beta; the official skills page does not yet say so. An MCP skill shows as `server:skill` in the `/` menu, while other skills keep their names.
+
+**Third-party clouds (CC 2.1.347).** On Bedrock, Vertex, Foundry, and other clouds, MCP skills load only when an admin sets `disableDirectMcpSkills` to `false` in managed settings, and never in `claude -p`. A plugin whose MCP server ships skills should not count on them there; keep load-bearing skills in the plugin's `skills/` directory.
 
 Per the official skills page, MCP skills ignore these frontmatter fields: `allowed-tools`, `disallowed-tools`, `hooks`, `model`, `effort`, `context`, `agent`, `background`, `shell`, `paths`, and `metadata`. Inline `[BANG]` commands do not run in them. A skill that depends on any of those fields, or on load-time shell context, belongs in a plugin's `skills/` directory rather than behind an MCP server.
 
@@ -261,7 +263,7 @@ Arguments passed: $ARGUMENTS
 
 - `$ARGUMENTS` - Arguments passed when skill is invoked (e.g., `/skill-name arg1 arg2`)
 - `$ARGUMENTS[0]`, `$ARGUMENTS[1]` - Individual positional arguments (0-indexed)
-- `$1`, `$2`, `$3` - 1-indexed shorthand for positional arguments
+- `$1`, `$2`, `$3` - 1-indexed shorthand for positional arguments. Since CC 2.1.347 `$N` is one digit, so `$10` is `$1` followed by `0`; use `$ARGUMENTS[10]` for later ones. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change keeps prices such as `$20` from being overwritten by arguments
 - `${CLAUDE_SESSION_ID}` - Current session identifier
 - `${CLAUDE_PLUGIN_ROOT}` - Plugin directory path
 
@@ -303,7 +305,9 @@ Recent commits:
 
 **Hooks on inline commands (CC 2.1.332):** PreToolUse hooks do not fire for the inline commands a skill runs as it loads. To log or refuse the ones that pass the permission check, use a `PreSkillShellCommand` hook. A refused command does not run, but the skill still loads, so write the skill to read sensibly when an inline command's output is missing. See `../../hook-development/references/event-schemas.md` (PreSkillShellCommand).
 
-**Disable shell execution (CC 2.1.91):** Organizations can disable inline shell execution in skills, custom slash commands, and plugin commands via the `disableSkillShellExecution` setting. When enabled, `[BANG]`command`` blocks are not executed. Design skills to work gracefully when shell execution is unavailable.
+**Disable shell execution (CC 2.1.91):** Organizations can disable inline shell execution in skills, custom slash commands, and plugin commands via the `disableSkillShellExecution` setting. When enabled, `[BANG]`command`` blocks are not executed. Design skills to work gracefully when shell execution is unavailable. Since CC 2.1.353 the setting in user settings wins over a project's `.claude/settings.json`, so a committed project file cannot turn shell execution back on; `.claude/settings.local.json` still can.
+
+**Headless runs (CC 2.1.346, CC 2.1.348):** In `claude -p` and piped runs, `[BANG]` shell lines that use piped arguments beyond one plain word are left for Claude to run instead of running as the skill loads (CC 2.1.348); pass arguments you trust in the prompt instead. With text or JSON output, `claude -p` exits with status 1, not 0, when a skill or custom command cannot build its prompt, such as when its shell command fails (CC 2.1.346). CI that invokes a skill should check the exit code.
 
 **Control characters are refused (CC 2.1.290):** a `[BANG]` shell command that contains raw control characters other than tab and newline is refused, with a message that shows where they are. The same release fixed multi-line `[BANG]` shell blocks failing on Windows when the skill file is saved with CRLF line endings.
 

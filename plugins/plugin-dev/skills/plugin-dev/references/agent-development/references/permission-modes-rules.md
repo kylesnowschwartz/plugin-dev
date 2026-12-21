@@ -151,6 +151,8 @@ WebFetch(domain:claude.ai)
 
 **Server rules match the exact server name (CC 2.1.299).** An allow rule reaches only the server it names: `mcp__a` no longer allows a server named `a__b` or `a_`. To allow a server whose normalized name contains `__`, write `mcp__<whole normalized name>__*`. The same exact matching applies to agent `tools:` lists. Deny and ask rules for `mcp__<server>` also apply when the server's normalized name contains `__`; before CC 2.1.299 they silently did not, so a deny rule for such a server let its tools through.
 
+**One parameter of an MCP tool (CC 2.1.352).** Deny and ask rules in settings files can target one parameter of an MCP tool: `mcp__github__create_pull_request(repo:acme*)` asks or denies only when `repo` matches `acme*`. Changelog (2.1.352): "Added support in settings files for deny and ask rules on one parameter of an MCP tool". The changelog names deny and ask rules only, and the official permissions page still says settings files skip `mcp__` rules with parentheses.
+
 ### Task (Agent) Patterns
 
 | Pattern              | Matches                      |
@@ -237,6 +239,8 @@ Rules are specified in `settings.json` under `permissions`:
 - `mcp__*` — all MCP tools (use sparingly)
 
 Since CC 2.1.299 a server-level rule matches only the server with exactly that normalized name, for allow, deny, and ask alike. A server whose name contains `__` needs its whole normalized name: `mcp__<whole name>__*`.
+
+Since CC 2.1.352, deny and ask rules can also target one parameter of an MCP tool, such as `"deny": ["mcp__github__create_pull_request(repo:acme*)"]`.
 
 **claude.ai connector terminal names (CC 2.1.319).** Deny and ask rules, hook matchers, and agent `disallowedTools` entries written with a connector's terminal name, such as `mcp__claude_ai_Slack`, now apply in Claude Desktop; before CC 2.1.319 Desktop ignored them, and the fix takes effect once Claude Desktop ships that version. The alias never applies to allow rules, so pre-approve connector tools with their full `mcp__claude_ai_<server>__<tool>` names.
 

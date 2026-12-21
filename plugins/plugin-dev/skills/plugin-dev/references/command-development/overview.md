@@ -121,6 +121,8 @@ After review, assign to $3 for follow-up.
 
 `> /review-pr 123 high alice` substitutes each position in order. Positional and trailing arguments combine freely, e.g. `Deploy $1 to $2 environment with options: $3`.
 
+**`$N` is one digit (CC 2.1.347):** `$1` through `$9` are positional placeholders; for the tenth argument and later, write `$ARGUMENTS[10]` and so on. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change stops prices such as `$20` in a command from being overwritten by arguments.
+
 **Argument-name cap (CC 2.1.301):** only the first 64 argument names, each up to 64 characters, are filled in; placeholders for extra or longer names are not substituted. Before CC 2.1.301, commands and skills with very many or very long argument names could stall for seconds when invoked.
 
 **File names (CC 2.1.299):** a command whose file or folder name contains hidden, direction-changing, or blank-like characters, `<`, or `>` is not offered until it is renamed, and a `name:` value with those characters is ignored. Since CC 2.1.321, names holding a Bamum letter (a script some fonts draw as blank) are refused too. Use plain kebab-case file names.
@@ -167,7 +169,9 @@ The `[BANG]` syntax performs **load-time context injection**: commands execute w
 
 **Background agents (CC 2.1.325):** a slash command's `allowed-tools` grants no longer apply to background agents woken during or after its turn. Scheduled tasks and `/loop` also ask before running a skill that declares `allowed-tools` or hooks, unless `Skill(name)` is in `permissions.allow`.
 
-**Disable shell execution (CC 2.1.91):** Organizations can disable inline shell execution in skills, custom slash commands, and plugin commands via the `disableSkillShellExecution` setting. When enabled, `[BANG]`command`` blocks are not executed. Design commands to work gracefully when shell execution is unavailable.
+**Disable shell execution (CC 2.1.91):** Organizations can disable inline shell execution in skills, custom slash commands, and plugin commands via the `disableSkillShellExecution` setting. When enabled, `[BANG]`command`` blocks are not executed. Design commands to work gracefully when shell execution is unavailable. Since CC 2.1.353 the setting in user settings wins over a project's `.claude/settings.json`, but not over `.claude/settings.local.json`.
+
+**Headless runs (CC 2.1.346, CC 2.1.348):** in `claude -p` and piped runs, `[BANG]` shell lines that use piped arguments beyond one plain word are left for Claude to run rather than run at load (CC 2.1.348); pass arguments you trust in the prompt instead. With text or JSON output, `claude -p` exits with status 1, not 0, when a command or skill cannot build its prompt, such as when its shell command fails (CC 2.1.346).
 
 **Control characters are refused (CC 2.1.290):** skills and custom commands refuse a `[BANG]` shell command that contains raw control characters other than tab and newline, with a message that shows where they are. Keep inline commands to printable text; generate any escape sequences inside a script instead. The same release fixed multi-line `[BANG]` shell blocks failing on Windows when the file is saved with CRLF line endings.
 

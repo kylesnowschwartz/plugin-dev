@@ -19,6 +19,8 @@ Command prompt content here...
 
 All fields are optional. Commands work without any frontmatter.
 
+**Size limit (CC 2.1.340):** a command, skill, or agent from a project or plugin does not load when the frontmatter at the top of its file is over 64 KB; `/status` names the file.
+
 ## Field Specifications
 
 ### description
