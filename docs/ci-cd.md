@@ -70,15 +70,14 @@ line, is still caught.
 
 | Script                        | Reads                   | Writes                        |
 | ----------------------------- | ----------------------- | ----------------------------- |
-| `scripts/extract-cc-facts.sh` | The Claude Code binary's strings, and the type file of the Agent SDK npm release built for the same version | `docs/claude-code-facts.json` |
+| `scripts/extract-cc-facts.sh` | The type file of the Agent SDK npm release built for the installed Claude Code version | `docs/claude-code-facts.json` |
 | `scripts/sync-mod-api.sh`     | The built-in `plugin-authoring` skill, loaded in a one-turn headless session | `references/mod-development/vendor/` |
 | `scripts/check-doc-drift.sh`  | The facts file and docs | One `DRIFT` line per finding on stdout, a run summary on stderr |
 
 The binary holds compiled bytecode, so the facts are limited to what a
-published type or a whole string states: the hook events, the hook types, the
-permission modes, the session start sources, the session end reasons, the
-directory-added sources, the wording of the skipped `mcp_tool` hook message, and
-the plugin option variable prefix. The facts do not say which hook types each
+published type states: the hook events, the hook types, the permission modes,
+the session start sources, the session end reasons, and the directory-added
+sources. The facts do not say which hook types each
 event accepts, which events refuse HTTP hooks, or which fields a `userConfig`
 option takes. For hook types per event, the drift check holds the event
 sections, the prose counts, and the validator script to the Types column of the

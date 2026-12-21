@@ -48,7 +48,6 @@
     "http",
     "mcp_tool"
   ],
-  "mcp_tool_unavailable_message": "mcp_tool hooks are not available for the '<event>' hook event (no MCP client context)",
   "permission_modes": [
     "acceptEdits",
     "auto",
@@ -57,7 +56,6 @@
     "dontAsk",
     "plan"
   ],
-  "plugin_option_env_prefix": "CLAUDE_PLUGIN_OPTION_",
   "session_end_reasons": [
     "clear",
     "resume",

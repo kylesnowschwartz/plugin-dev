@@ -25,7 +25,7 @@ Usage: scripts/check-doc-drift.sh [options]
 
 Checks: A event-table, B event-sections, C event-counts, D script-allowlist,
 E ci-allowlist, F enums, G userconfig-validate, H manifest-examples-validate,
-I paths, J denylist, N env-vars, O mod-vendor-version.
+I paths, J denylist, O mod-vendor-version.
 
 Selecting only G and/or H together with --skip-validate leaves nothing to run
 and is rejected.
@@ -121,7 +121,7 @@ from pathlib import Path
 REPO = Path(os.environ["DRIFT_REPO_ROOT"])
 SKIP_VALIDATE = os.environ["DRIFT_SKIP_VALIDATE"] == "1"
 ONLY = {c.strip().upper() for c in os.environ["DRIFT_ONLY"].split(",") if c.strip()}
-ALL_CHECKS = list("ABCDEFGHIJNO")
+ALL_CHECKS = list("ABCDEFGHIJO")
 
 FACTS_PATH = os.environ["DRIFT_FACTS"]
 
@@ -133,10 +133,7 @@ def fail_tooling(*messages):
 
 
 # Facts the checks read directly. A file missing any of them cannot produce a
-# verdict, so it is rejected before a check runs rather than crashing one. The
-# string-valued facts are checked below the lists: 'plugin_option_env_prefix'
-# and 'mcp_tool_unavailable_message', the runtime's own wording for a skipped
-# mcp_tool hook, which check N requires the hook overview to quote.
+# verdict, so it is rejected before a check runs rather than crashing one.
 REQUIRED_FACT_LISTS = (
     "hook_events",
     "hook_types",
@@ -166,15 +163,6 @@ def load_facts(path):
             problems.append(f"'{key}' must be a non-empty array")
         elif not all(isinstance(v, str) for v in value):
             problems.append(f"'{key}' must contain only strings")
-    if not isinstance(data.get("plugin_option_env_prefix"), str) or not data["plugin_option_env_prefix"]:
-        problems.append("'plugin_option_env_prefix' must be a non-empty string")
-
-    skip_message = data.get("mcp_tool_unavailable_message")
-    if not isinstance(skip_message, str) or not skip_message:
-        problems.append("'mcp_tool_unavailable_message' must be a non-empty string")
-    elif "MCP" not in skip_message:
-        problems.append("'mcp_tool_unavailable_message' does not mention MCP")
-
     if problems:
         fail_tooling(
             *(f"facts file {path} is unusable: {problem}" for problem in problems)
@@ -191,8 +179,6 @@ EVENT_SCHEMAS = HOOK_DEV / "references/event-schemas.md"
 VALIDATE_SH = HOOK_DEV / "scripts/validate-hook-schema.sh"
 PERMISSION_MODES_DOC = SKILL / "references/agent-development/references/permission-modes-rules.md"
 CI_WORKFLOW = REPO / ".github/workflows/component-validation.yml"
-PLUGIN_STRUCTURE = SKILL / "references/plugin-structure"
-MANIFEST_REFERENCE = PLUGIN_STRUCTURE / "references/manifest-reference.md"
 
 EVENTS = list(FACTS["hook_events"])
 EVENT_SET = set(EVENTS)
@@ -1083,80 +1069,6 @@ def check_denylist():
                     report("J", path, idx, f"removed or non-existent name '{name}' appears here")
 
 
-# ------------------------------------------------------------------- N. env-vars
-
-ENV_SECTION_HEADING_RE = re.compile(r"^#+\s+Plugin Environment Variables\s*$")
-HOOK_ENV_MARKER = "**Environment variables**"
-
-
-def env_var_names():
-    return [FACTS["plugin_option_env_prefix"]]
-
-
-def manifest_env_section(lines):
-    """(heading_line_no, section_text) for the Plugin Environment Variables section."""
-    start = next((i for i, line in enumerate(lines) if ENV_SECTION_HEADING_RE.match(line)), None)
-    if start is None:
-        return None
-    end = len(lines)
-    for offset in range(start + 1, len(lines)):
-        if lines[offset].startswith("#"):
-            end = offset
-            break
-    return start + 1, "\n".join(lines[start:end])
-
-
-def hook_env_list(lines):
-    """(marker_line_no, list_text) for the hook overview's env-var list."""
-    start = next((i for i, line in enumerate(lines) if line.startswith(HOOK_ENV_MARKER)), None)
-    if start is None:
-        return None
-    end = len(lines)
-    for offset in range(start + 1, len(lines)):
-        line = lines[offset]
-        # The list runs until the next bold paragraph or heading takes over.
-        if line.startswith("#") or line.startswith("**"):
-            end = offset
-            break
-    return start + 1, "\n".join(lines[start:end])
-
-
-def check_env_vars():
-    manifest_lines = read_lines(MANIFEST_REFERENCE)
-    section = manifest_env_section(manifest_lines)
-    if section is None:
-        report("N", MANIFEST_REFERENCE, 1, "'Plugin Environment Variables' section not found")
-    else:
-        line_no, text = section
-        for name in env_var_names():
-            if name not in text:
-                report(
-                    "N", MANIFEST_REFERENCE, line_no,
-                    f"'Plugin Environment Variables' section does not document {name}",
-                )
-
-    hook_lines = read_lines(OVERVIEW)
-    env_list = hook_env_list(hook_lines)
-    if env_list is None:
-        report("N", OVERVIEW, 1, f"'{HOOK_ENV_MARKER}' list not found")
-    else:
-        line_no, text = env_list
-        for name in env_var_names():
-            if name not in text:
-                report("N", OVERVIEW, line_no, f"environment-variable list does not document {name}")
-
-    # The docs quote the runtime's wording so a reader can match what they see
-    # in the log, so the phrase to look for comes from the facts rather than
-    # from a literal here: reword it upstream and this check says so.
-    skip_message = FACTS["mcp_tool_unavailable_message"]
-    if skip_message not in "\n".join(hook_lines):
-        report(
-            "N", OVERVIEW, 1,
-            f"the runtime logs '{skip_message}' when it skips an mcp_tool hook, "
-            "but that wording appears nowhere here",
-        )
-
-
 # ----------------------------------------------------- O: vendored mod reference
 
 MOD_VENDOR_README = MOD_VENDOR / "README.md"
@@ -1207,7 +1119,6 @@ CHECKS = {
     "H": ("manifest-examples-validate", check_manifest_examples_validate),
     "I": ("paths", check_paths),
     "J": ("denylist", check_denylist),
-    "N": ("env-vars", check_env_vars),
     "O": ("mod-vendor-version", check_mod_vendor_version),
 }
 

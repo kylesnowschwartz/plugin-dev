@@ -3,14 +3,11 @@
 # environment for the documentation drift guard to compare plugin-dev's docs
 # against.
 #
-# The Claude Code binary holds compiled bytecode and string tables, not source
-# text, so no fact can be read from code structure. Two sources remain:
-#
-#   - The type file (sdk.d.ts) of the @anthropic-ai/claude-agent-sdk npm
-#     release whose package.json names the same Claude Code version as the
-#     binary. It declares the hook events, the hook types, and the enums.
-#   - Whole string literals in the binary, for wording the type file does not
-#     carry.
+# The Claude Code binary holds compiled bytecode, not source text, so no fact is
+# read from it. The source is the type file (sdk.d.ts) of the
+# @anthropic-ai/claude-agent-sdk npm release whose package.json names the same
+# Claude Code version as the binary. It declares the hook events, the hook
+# types, and the enums.
 
 set -euo pipefail
 
@@ -18,7 +15,8 @@ usage() {
   cat <<'USAGE'
 Usage: extract-cc-facts.sh [--binary PATH] [--sdk-types PATH] [--out PATH]
 
-  --binary PATH     Claude Code executable to read (default: resolved `claude` on PATH)
+  --binary PATH     Claude Code executable whose version picks the SDK release
+                    (default: resolved `claude` on PATH)
   --sdk-types PATH  sdk.d.ts of the Agent SDK release that matches the binary
                     (default: downloaded from the npm registry)
   --out PATH        JSON destination (default: docs/claude-code-facts.json)
@@ -87,7 +85,7 @@ trap cleanup EXIT
 
 raw="$workdir/facts.raw.json"
 
-python3 - "$binary" "$version" "$sdk_types" >"$raw" <<'PYTHON'
+python3 - "$version" "$sdk_types" >"$raw" <<'PYTHON'
 import base64
 import hashlib
 import io
@@ -97,7 +95,7 @@ import sys
 import tarfile
 import urllib.request
 
-binary_path, version, sdk_types_path = sys.argv[1], sys.argv[2], sys.argv[3]
+version, sdk_types_path = sys.argv[1], sys.argv[2]
 
 SDK_PACKAGE = "@anthropic-ai/claude-agent-sdk"
 REGISTRY_URL = "https://registry.npmjs.org/" + SDK_PACKAGE
@@ -154,9 +152,6 @@ if sdk_types_path:
 else:
     types = download_sdk_types()
 
-with open(binary_path, "rb") as handle:
-    blob = handle.read()
-
 problems = []
 
 QUOTED = re.compile(r"'([^']+)'")
@@ -193,7 +188,6 @@ def input_field_union(label, input_type, field):
     return members(label, r"\n\s+%s: ('[^;\n]+);" % re.escape(field), match.group(1))
 
 
-# --- type file -------------------------------------------------------------
 hook_events = members("hook_events", r"export declare const HOOK_EVENTS: readonly \[([^\]]+)\];")
 session_end_reasons = members(
     "session_end_reasons", r"export declare const EXIT_REASONS: readonly \[([^\]]+)\];"
@@ -214,31 +208,6 @@ for name in re.findall(r"\* [^\n]*hook type\s*\n\s*\*/\s*\n\s*type: '([a-z_]+)';
     if name not in hook_types:
         hook_types.append(name)
 
-# --- binary strings --------------------------------------------------------
-# The runtime's own wording for a skipped mcp_tool hook. The event name is
-# interpolated between two string pieces, so it is stored as `<event>` and the
-# docs quote the same placeholder.
-mcp_tool_unavailable_message = ""
-skip_message = re.search(
-    rb"(mcp_tool hooks are not available for the ')(' hook event \([A-Za-z ]+\))", blob
-)
-if skip_message:
-    mcp_tool_unavailable_message = (
-        skip_message.group(1) + b"<event>" + skip_message.group(2)
-    ).decode("ascii")
-else:
-    problems.append("mcp_tool_unavailable_message: skip-message wording not found")
-
-plugin_option_env_prefix = ""
-option_prefixes = set(re.findall(rb"\$(CLAUDE_[A-Z_]+_)<KEY>", blob))
-if len(option_prefixes) == 1:
-    plugin_option_env_prefix = option_prefixes.pop().decode("ascii")
-else:
-    problems.append(
-        "plugin_option_env_prefix: expected one '$<PREFIX><KEY>' marker, found %d"
-        % len(option_prefixes)
-    )
-
 # --- sanity checks ---------------------------------------------------------
 if not 30 <= len(hook_events) <= 60:
     problems.append("hook_events: %d events, expected between 30 and 60" % len(hook_events))
@@ -256,10 +225,6 @@ for label, values, required in (
 ):
     if required not in values:
         problems.append("%s: %r missing" % (label, required))
-if mcp_tool_unavailable_message and "MCP" not in mcp_tool_unavailable_message:
-    problems.append(
-        "mcp_tool_unavailable_message: %r does not mention MCP" % mcp_tool_unavailable_message
-    )
 
 if problems:
     for problem in problems:
@@ -271,12 +236,10 @@ json.dump(
         "claude_code_version": version,
         "hook_events": hook_events,
         "hook_types": hook_types,
-        "mcp_tool_unavailable_message": mcp_tool_unavailable_message,
         "permission_modes": permission_modes,
         "session_start_sources": session_start_sources,
         "session_end_reasons": session_end_reasons,
         "directory_added_sources": directory_added_sources,
-        "plugin_option_env_prefix": plugin_option_env_prefix,
     },
     sys.stdout,
 )

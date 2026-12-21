@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` reads every fact from the Agent SDK type file and no longer reads the Claude Code binary. The skipped `mcp_tool` hook message and the plugin option prefix are gone from `docs/claude-code-facts.json`, and `scripts/check-doc-drift.sh` drops check N, which compared the docs with those two facts.
+
 ## [0.62.0] - 2026-12-21
 
 Sync with Claude Code 2.1.339-2.1.353 (the changelog has no 2.1.338 or 2.1.342-2.1.344 entries; 2.1.350 and 2.1.351 are bug fixes only). This release covers 22 Must Update items: 20 from Stage 1, 1 added by Stage 2 from the changelog (auto mode no longer refusing calls a hook changed), and 1 promoted from May Update by Stage 2 (`/plugin install` at user scope and open sessions loading new plugins). One part of a May Update item was applied with it. The other May Update items were skipped. There were no deterministic drift findings and no Doc Drift Audit items, and `docs/claude-code-facts.json` changed only in `claude_code_version`. Several items rest on the changelog alone where the official docs are older: MCP skills GA, the SubagentStop handback change, `mcp_tool` hooks failing closed on a lost connection, user-settings precedence for `disableAllHooks` and `disableSkillShellExecution`, MCP parameter permission rules, and the 64-subagent default. This release also ships the drift-guard change that was pending under Unreleased. The vendored mod reference is refreshed to Claude Code 2.1.353.
