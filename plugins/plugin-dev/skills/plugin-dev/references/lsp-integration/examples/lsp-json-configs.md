@@ -156,16 +156,15 @@ Reference a server bundled with the plugin:
 }
 ```
 
-## Socket Transport
+## Transport
 
-Use socket instead of stdio:
+Claude Code accepts `"transport": "socket"` but runs every server over stdio. Start the server in its stdio mode:
 
 ```json
 {
   "php": {
     "command": "intelephense",
-    "args": ["--socket=6000"],
-    "transport": "socket",
+    "args": ["--stdio"],
     "extensionToLanguage": {
       ".php": "php"
     }

@@ -152,9 +152,9 @@ description: This command reviews pull requests for potential security vulnerabi
 
 **Prioritize important items:**
 
-- Project items appear before user items
-- Keep critical commands/skills in project scope
-- Move rarely-used items to user scope
+- Claude Code drops descriptions starting with the items the user invokes least; scope does not matter
+- Set low-priority non-plugin skills to `"name-only"` in `skillOverrides` to leave room for the rest
+- Put the key trigger phrases first in each description
 
 ## Permission Rules
 
@@ -353,7 +353,7 @@ allowed-tools: Bash(git *)
 
 WARNING: This will overwrite remote history.
 
-Are you absolutely sure? Type the branch name to confirm: $1
+Are you absolutely sure? Type the branch name to confirm: $0
 ```
 
 This command:
@@ -376,9 +376,9 @@ description: Complete release workflow
 
 Execute the following steps:
 1. Run tests via /test
-2. Update version via /version-bump $1
+2. Update version via /version-bump $0
 3. Create changelog via /changelog
-4. Tag release via /tag-release $1
+4. Tag release via /tag-release $0
 
 Verify each step before proceeding.
 ```

@@ -408,8 +408,8 @@ MCP server configuration location or inline definition.
 
 #### lspServers
 
-**Type**: Object, keyed by language
-**Default**: none
+**Type**: String (path to a JSON file), Object (inline, keyed by language), or Array of either
+**Default**: `.lsp.json` at the plugin root, loaded together with every declared source
 
 LSP server configuration, keyed by language, providing go-to-definition, find-references, and hover for matching files.
 
@@ -810,7 +810,7 @@ Claude Code sets these variables for plugin hooks. Of the variables in this tabl
 All paths in component fields must follow these rules:
 
 1. **Must be relative**: No absolute paths
-2. **Must start with `./`**: Indicates relative to plugin root
+2. **Must start with `./`**: Indicates relative to plugin root. Exceptions: `skills` also accepts `"."`, and `mcpServers` also accepts an `https://` bundle URL. `experimental.evals` is not a component path and works with or without `./`
 3. **Cannot use `../`**: No parent directory navigation
 4. **Forward slashes only**: Even on Windows
 
@@ -851,8 +851,8 @@ Claude Code validates the manifest on plugin load:
 **Field validation**:
 
 - `name` field present and valid format
-- `version` follows semantic versioning (if present)
-- Paths are relative with `./` prefix
+- `version` is a string (if present); it is not checked against semantic versioning
+- Component paths are relative with `./` prefix (exceptions: `skills` accepts `"."`, `mcpServers` accepts an `https://` bundle URL)
 - URLs are valid (if present)
 
 **Malformed display fields no longer block loading (CC 2.1.326).** An enabled plugin that was refused for a malformed display field such as `author` or `homepage` now loads, with its hooks and MCP servers; the bad field is ignored, and `/plugin` and `claude plugin list` show a note naming it. Administrators should check the plugins they deploy, since a plugin that used to be refused now runs. Fix such fields rather than relying on the refusal.
@@ -869,7 +869,7 @@ Claude Code validates the manifest on plugin load:
 
 - **Component paths stay inside the plugin (CC 2.1.283).** Validation fails when an `outputStyles`, `themes`, `monitors`, or `lspServers` path (including `experimental.themes` and `experimental.monitors`) is missing or points outside the plugin directory. Earlier versions passed such plugins.
 - **Files that never load because of their extension (CC 2.1.353).** `claude plugin validate --strict` fails a `commands`, `outputStyles`, or `workflows` file named in `plugin.json` whose extension means it never loads. Before CC 2.1.353 `--strict` passed such a file. Point those fields at files with the extension their loader reads, such as `.md` for commands.
-- **Unsafe paths and links (CC 2.1.325).** Plugin loading skips, and `claude plugin validate` reports, some unsafe paths and links in a plugin's folder. Per the official docs, this covers paths that escape the plugin directory, and a linked entry inside `skills`, `agents`, or `commands` is skipped with a warning. Keep components as real files inside the plugin rather than symlinks.
+- **Unsafe paths and links (CC 2.1.325).** Plugin loading skips, and `claude plugin validate` reports, some unsafe paths and links in a plugin's folder. Per the official docs, this covers paths that escape the plugin directory. The validator itself does not follow symlinks: it skips a linked entry inside `skills`, `agents`, or `commands` and warns how many it skipped that a session would load. A link within the plugin still works at run time, but the validator does not check its content.
 - **MCP server checks (CC 2.1.281).** For `.mcp.json` and inline `mcpServers`:
   - Errors: an entry Claude Code would silently drop when it loads the plugin; a `${user_config.KEY}` reference to an option the manifest's `userConfig` does not declare; a remote `url` that is not a valid absolute URL.
   - Warnings: an `http://` or `ws://` URL to a non-loopback host; a header value that looks like a literal credential. Move credentials into `userConfig` with `sensitive: true` or into an environment variable.
@@ -938,21 +938,7 @@ Fix: Add ./ prefix
 }
 ```
 
-**Invalid version**:
-
-```json
-{
-  "version": "1.0" // ❌ Not semantic versioning
-}
-```
-
-Fix: Use MAJOR.MINOR.PATCH
-
-```json
-{
-  "version": "1.0.0" // ✅
-}
-```
+A version such as `"1.0"` is not an error, because Claude Code does not check `version` against semver. MAJOR.MINOR.PATCH, such as `"1.0.0"`, is still recommended.
 
 ## Minimal vs. Complete Examples
 

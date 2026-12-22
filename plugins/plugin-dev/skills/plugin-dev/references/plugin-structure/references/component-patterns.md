@@ -6,7 +6,7 @@ Advanced patterns for organizing plugin components effectively.
 
 ### Discovery Phase
 
-When Claude Code starts:
+When Claude Code starts, or when plugins are reloaded:
 
 1. **Scan enabled plugins**: Read `.claude-plugin/plugin.json` for each
 2. **Discover components**: Look in default and custom paths
@@ -14,7 +14,7 @@ When Claude Code starts:
 4. **Register components**: Make available to Claude Code
 5. **Initialize**: Start MCP servers, register hooks
 
-**Timing**: Component registration happens during Claude Code initialization, not continuously.
+**Timing**: The loaded set is the one from startup or the last reload. `/reload-plugins` loads changes into a running session, and newly installed or enabled plugins load without a restart (see "Discovery timing" in `../overview.md`).
 
 ### Activation Phase
 

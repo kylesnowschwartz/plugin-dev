@@ -6,9 +6,9 @@ Operating MCP servers at runtime: lifecycle, resources, tool search, limits, err
 
 **Automatic startup:**
 
-- MCP servers start when plugin enables
+- MCP servers of enabled plugins connect at session startup, or when the plugin is enabled
 - Connection established before first tool use
-- Restart required for configuration changes
+- After a configuration change to a plugin server, run `/reload-plugins` in an interactive session and the changed server reconnects. Without an interactive terminal the change waits for the next session. A reload that would invalidate the prompt cache needs `--force`
 
 **Lifecycle:**
 
@@ -300,17 +300,17 @@ Validate MCP configuration:
 
 ## Performance Considerations
 
-### Lazy Loading
+### Startup Connection and Deferred Tools
 
-MCP servers connect on-demand:
+Claude Code connects the servers of enabled plugins at session startup. Tool search defers tool definitions, not connections. Exceptions to the startup connection:
 
-- Not all servers connect at startup
-- First tool use triggers connection
-- Connection pooling managed automatically
+- A remote server used before can show `cached`
+- A stdio server that failed less than 15 minutes earlier is skipped
+- In cloud sessions, a call to a plugin server that is not connected starts it on demand
 
 ### Always Load (CC 2.1.121)
 
-Use `alwaysLoad: true` to bypass lazy loading and tool-search deferral:
+Use `alwaysLoad: true` to bypass tool-search deferral:
 
 ```json
 {
@@ -398,7 +398,7 @@ Look for:
 - Verify server connected successfully
 - Check tool names match exactly
 - Run `/mcp` to see available tools
-- Restart Claude Code after config changes
+- After changing a plugin server's config, run `/reload-plugins` (interactive sessions) or start a new session
 
 **Authentication failing:**
 
@@ -545,7 +545,7 @@ Manage OAuth authentication for MCP servers directly from the CLI:
 claude mcp login github
 ```
 
-Initiates the OAuth flow for the specified MCP server. Opens browser for authentication and stores credentials.
+Initiates the OAuth flow for the specified MCP server. Opens browser for authentication and stores credentials. Before CC 2.1.354, running it without a terminal, such as in CI or over `ssh` without `-t`, signed the user out of the server.
 
 **Logout:**
 

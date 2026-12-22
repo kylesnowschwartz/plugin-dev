@@ -112,16 +112,16 @@ Fix issue #$ARGUMENTS following our coding standards and best practices.
 
 `> /fix-issue 123` expands to `Fix issue #123 following...`.
 
-**Positional arguments** (`$1`, `$2`, `$3`, ...) capture individual arguments:
+**Positional arguments** (`$0`, `$1`, `$2`, ...) capture individual arguments. `$N` is shorthand for `$ARGUMENTS[N]`, and both count from 0, so `$0` is the first argument:
 
 ```markdown
-Review pull request #$1 with priority level $2.
-After review, assign to $3 for follow-up.
+Review pull request #$0 with priority level $1.
+After review, assign to $2 for follow-up.
 ```
 
-`> /review-pr 123 high alice` substitutes each position in order. Positional and trailing arguments combine freely, e.g. `Deploy $1 to $2 environment with options: $3`.
+`> /review-pr 123 high alice` substitutes each position in order: `$0` is `123`, `$1` is `high`, and `$2` is `alice`. An indexed placeholder with no matching argument stays as literal text. Positional and trailing arguments combine freely, e.g. `Deploy $0 to $1 environment with options: $2`.
 
-**`$N` is one digit (CC 2.1.347):** `$1` through `$9` are positional placeholders; for the tenth argument and later, write `$ARGUMENTS[10]` and so on. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change stops prices such as `$20` in a command from being overwritten by arguments.
+**`$N` is one digit (CC 2.1.347):** `$0` through `$9` cover the first ten arguments; for the eleventh and later, write `$ARGUMENTS[10]` and so on. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change stops prices such as `$20` in a command from being overwritten by arguments.
 
 **Argument-name cap (CC 2.1.301):** only the first 64 argument names, each up to 64 characters, are filled in; placeholders for extra or longer names are not substituted. Before CC 2.1.301, commands and skills with very many or very long argument names could stall for seconds when invoked.
 
@@ -134,7 +134,7 @@ After review, assign to $3 for follow-up.
 The `@` syntax injects file contents into the command before Claude processes it:
 
 ```markdown
-Review @$1 for code quality, best practices, and potential bugs.
+Review @$0 for code quality, best practices, and potential bugs.
 ```
 
 `> /review-file src/api/users.ts` reads that file first. Reference multiple or static files the same way: `Compare @src/old-version.js with @src/new-version.js`, or `Review @package.json and @tsconfig.json for consistency`.
@@ -211,7 +211,7 @@ Commands also integrate with other plugin components -- launch agents, trigger s
 | `references/plugin-features-reference.md`| Writing plugin commands: `${CLAUDE_PLUGIN_ROOT}`, auto-discovery, namespacing, and plugin-specific bash/config/template patterns                       |
 | `references/plugin-integration.md`       | Wiring a command to plugin agents, skills, or hooks, or adding argument/file/resource validation                                                      |
 | `references/interactive-commands.md`     | The command needs interactive user input via AskUserQuestion (multi-choice, multi-select, conditional flows)                                          |
-| `references/advanced-workflows.md`       | Building multi-step/stateful workflows, chaining commands, advanced argument handling (`$IF`, defaults, validation), or command authoring best practices |
+| `references/advanced-workflows.md`       | Building multi-step/stateful workflows, chaining commands, advanced argument handling (defaults, validation), or command authoring best practices |
 | `references/documentation-patterns.md`   | Adding self-documenting comments, help subcommands, changelogs, or a companion README                                                                 |
 | `references/testing-strategies.md`       | Validating and testing commands, or troubleshooting a command that will not appear, substitute arguments, run bash, or read file references           |
 | `references/marketplace-considerations.md`| Distributing commands: cross-platform compatibility (incl. Windows PowerShell), graceful degradation, discovery, and quality standards               |

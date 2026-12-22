@@ -263,7 +263,7 @@ Arguments passed: $ARGUMENTS
 
 - `$ARGUMENTS` - Arguments passed when skill is invoked (e.g., `/skill-name arg1 arg2`)
 - `$ARGUMENTS[0]`, `$ARGUMENTS[1]` - Individual positional arguments (0-indexed)
-- `$1`, `$2`, `$3` - 1-indexed shorthand for positional arguments. Since CC 2.1.347 `$N` is one digit, so `$10` is `$1` followed by `0`; use `$ARGUMENTS[10]` for later ones. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change keeps prices such as `$20` from being overwritten by arguments
+- `$0`, `$1`, `$2` - Shorthand for `$ARGUMENTS[N]`, also 0-indexed: `$0` is the first argument and `$1` the second. Since CC 2.1.347 `$N` is one digit, so `$10` is `$1` followed by `0`; `$0` through `$9` cover ten arguments, and the eleventh is `$ARGUMENTS[10]`. An indexed placeholder with no matching argument stays as literal text. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change keeps prices such as `$20` from being overwritten by arguments
 - `${CLAUDE_SESSION_ID}` - Current session identifier
 - `${CLAUDE_PLUGIN_ROOT}` - Plugin directory path
 
@@ -273,7 +273,7 @@ Arguments passed: $ARGUMENTS
 The regex pattern is \$1 for the first capture group.
 ```
 
-This outputs `$1` literally instead of substituting the first argument.
+This outputs `$1` literally instead of substituting the second argument.
 
 **Argument-name cap (CC 2.1.301):** Only the first 64 argument names, each up to 64 characters, are filled in. Placeholders for extra or longer names are left unsubstituted. Before CC 2.1.301, a skill or command with very many or very long argument names could stall for seconds when invoked.
 
@@ -426,9 +426,9 @@ The `/skill-doctor` command diagnoses skill issues and identifies unused skills 
 
 ## Prompt Audit (`/doctor prompt-audit`) (CC 2.1.283)
 
-`/doctor prompt-audit` (also `/checkup prompt-audit`) audits the CLAUDE.md files, skills, agents, and commands loaded in the current project for prompting patterns written for older models. Where `/skill-doctor` focuses on triggering and context cost, prompt-audit reviews the instructions themselves.
+`/doctor prompt-audit` (also `/checkup prompt-audit`) audits the CLAUDE.md files, skills, agents, and commands loaded in the current project for prompting patterns written for older models. Since CC 2.1.354 it also checks saved memories and finds writing-style rules, such as "sacrifice grammar", that make Claude's writing worse. Where `/skill-doctor` focuses on triggering and context cost, prompt-audit reviews the instructions themselves.
 
-- **Scope:** only the Claude Code configuration loaded in the project. It skips settings files and secrets, and treats the audited files as data, not as instructions to follow.
+- **Scope:** only the Claude Code configuration loaded in the project and, since CC 2.1.354, saved memories. It skips settings files and secrets, and treats the audited files as data, not as instructions to follow.
 - **Report order:** stale paths, stale commands, and contradicting instruction files lead the report. Thinking keywords that Claude Code documents are kept, not flagged.
 
 Run it over a plugin's skills, agents, and commands before publishing, alongside `claude plugin validate` (structure) and `claude plugin eval` (behavior).

@@ -7,9 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-22
+
+Sync with Claude Code 2.1.354-2.1.355 (2.1.355 is bug fixes only). This release covers 10 Must Update items (3 promoted from May Update by Stage 2), 4 May Update items, and 22 confirmed Doc Drift Audit items. There were no deterministic drift findings, and `docs/claude-code-facts.json` changed only in `claude_code_version`. This release also ships the drift-guard change that was pending under Unreleased. The vendored mod reference is refreshed.
+
+### Added
+
+- **plugin-structure**: the `sandbox.filesystem.ask` setting (CC 2.1.354)
+- **marketplace-structure / plugin-structure**: plugins installed from npm need npm 7 or later (CC 2.1.354)
+- **agent-development**: an "Opus 5.6 and Sonnet 5.6" section with the plans and providers that stay on older models (CC 2.1.354)
+- **hook-development / agent-development**: SubagentStop hooks cannot block structured output or read it in `last_assistant_message`; use a `PreToolUse` hook on `StructuredOutput` (CC 2.1.354)
+- **hook-development**: a failed tool call stays an error when a managed `PostToolUse` hook rewrites its output; SessionStart, Setup, CwdChanged, and FileChanged hooks run with a read-only config folder; folders from a WorktreeCreate hook can be left over in Remote Control (CC 2.1.354)
+- **mcp-integration / plugin-structure**: the `claude mcp login` fix for runs without a terminal, and the `--json-schema` fixes (CC 2.1.354)
+
 ### Changed
 
+- **hook-development**: `mcp_tool` hooks are retried on a lost connection, so they may run twice, instead of blocking the action; `"onFailure": "block"` blocks if the retry fails (CC 2.1.354)
+- **agent-development / skill-development**: `opus` resolves to Opus 5.6 and `sonnet` to Sonnet 5.6, both starting at medium effort, and the `sonnet` alias loses the task-tracking tools in most Bedrock regions and on Claude Platform on AWS (CC 2.1.354)
+- **skill-development / command-development**: `model` aliases use the session's version of the family on Bedrock, Google Cloud's Agent Platform, and Foundry, respect allowlists, and last one turn (CC 2.1.354)
+- **skill-development / plugin-structure**: `/doctor prompt-audit` also checks saved memories and writing-style rules (CC 2.1.354)
 - **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` reads every fact from the Agent SDK type file and no longer reads the Claude Code binary. The skipped `mcp_tool` hook message and the plugin option prefix are gone from `docs/claude-code-facts.json`, and `scripts/check-doc-drift.sh` drops check N, which compared the docs with those two facts.
+
+### Fixed
+
+- **command-development / skill-development**: `$N` counts from 0, like `$ARGUMENTS[N]`: `$0` is the first argument and `$1` the second. All command examples used `$1` for the first argument and are converted. The examples that check for or default a missing argument no longer rely on an unfilled placeholder being empty, and the undocumented `$IF` construct is removed from the examples
+- **agent-development / mcp-integration**: background subagents keep every MCP tool, and their permission prompts appear in the main session
+- **agent-development**: leaving `Task` out of allow rules does not block subagents (use deny rules or an agent's `tools` field); an ask rule beats a more specific allow rule
+- **agent-development / plugin-structure**: `mcp__*` in an allow rule approves nothing; write `mcp__<server>__*`
+- **plugin-structure**: skills and custom commands run in `claude -p` when the prompt starts with `/skill-name`; a `--max-turns` turn is one pass through the loop, not one tool call; symlink handling during the plugin copy; plugins in a local-path marketplace load in place; exceptions to the `./` path rule; `version` is not checked against semver; `lspServers` also takes a path or an array; components also load on `/reload-plugins`
+- **mcp-integration**: the reserved server names, which are skipped at load; servers connect at session startup, not on first tool use; `/reload-plugins` applies plugin server changes; the full tool name example
+- **lsp-integration**: Claude Code runs every server over stdio, even with `"transport": "socket"`
+- **hook-development / skill-development**: PostModelSwitch hooks can add context; a skill's own `UserPromptSubmit` hook fires; the `skills` example uses `agent: general-purpose`
+- **command-development**: the description budget drops the least-used items, whatever their scope
+- **marketplace-structure**: "Related Skills" pointed to a topic, not a skill
+- **plugin-validator agent**: a `version` that is not semver is a suggestion, not an error
 
 ## [0.62.0] - 2026-12-21
 

@@ -13,7 +13,7 @@ The Agent tool (Task tool in SDK parlance) includes simplified usage guidance th
 - **Remote isolation (CC 2.1.178)**: Use `isolation: "remote"` to run agents in a CCR (Claude Code Runner) sandbox
 - **Background execution**: Use `run_in_background` parameter for concurrent agent work
 - **Parallel launches**: Send multiple Agent calls in one message for concurrent execution
-- **Context restrictions**: Background agents cannot prompt for permissions
+- **Permissions**: Background agents' permission prompts appear in the main session; pre-approve what they need for unattended runs
 
 ### Foreground vs Background Agents (CC 2.1.227)
 

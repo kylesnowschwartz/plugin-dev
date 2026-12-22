@@ -158,9 +158,10 @@ WebFetch(domain:claude.ai)
 | Pattern              | Matches                      |
 | -------------------- | ---------------------------- |
 | `Task(agent-name)`   | Only the named agent type    |
-| `Task(name1, name2)` | Only listed agent types      |
+| `Task(name1, name2)` | The listed agent types       |
 | `Task`               | All subagent types           |
-| _(omit entirely)_    | No subagent spawning allowed |
+
+An allow rule only pre-approves the types it matches, so leaving `Task` out does not block subagents. Use a deny rule to block them.
 
 ### Skill Patterns
 
@@ -229,14 +230,14 @@ Rules are specified in `settings.json` under `permissions`:
 ```json
 {
   "permissions": {
-    "allow": ["mcp__servername__toolname", "mcp__servername__*"]
+    "allow": ["mcp__servername__toolname", "mcp__otherserver__*"]
   }
 }
 ```
 
 - `mcp__server__tool` — specific MCP tool
 - `mcp__server__*` — all tools from a server
-- `mcp__*` — all MCP tools (use sparingly)
+- `mcp__*` — not valid in allow rules: they accept a glob only after a literal `mcp__<server>__` prefix, so this entry is skipped and approves nothing. For a plugin server, write `mcp__plugin_<plugin>_<server>__*`
 
 Since CC 2.1.299 a server-level rule matches only the server with exactly that normalized name, for allow, deny, and ask alike. A server whose name contains `__` needs its whole normalized name: `mcp__<whole name>__*`.
 
@@ -246,26 +247,28 @@ Since CC 2.1.352, deny and ask rules can also target one parameter of an MCP too
 
 ### Task (Agent) Patterns
 
-Control which agent types can be spawned:
+Control which agent types can be spawned with deny rules:
 
 ```json
 {
   "permissions": {
-    "allow": ["Task(code-reviewer, test-runner)"]
+    "deny": ["Agent(code-reviewer)"]
   }
 }
 ```
 
-- `Task(type1, type2)` — only listed agent types
-- `Task` — allow any subagent
-- Omitting `Task` — no subagent spawning
+- `Agent(agent-name)` in `deny` — blocks that agent type
+- `Agent(agent-name)` in `allow` — runs that type without a prompt; other types stay callable
+- No `Agent` rule — subagents stay callable, because allow rules only pre-approve
+
+To restrict spawning from an agent itself, use its `tools` field: leaving `Agent` out means it cannot spawn subagents. `Agent(worker, researcher)` in `tools` limits the types only when that agent runs as the main thread with `claude --agent`; in a subagent definition the list is ignored. `Task` is an alias of `Agent` in these rules.
 
 ### Rule Precedence
 
 When multiple rules match:
 
-1. **deny** rules always take precedence over **allow** rules
-2. More specific rules take precedence over general ones
+1. **deny** rules always take precedence over **ask** and **allow** rules
+2. **ask** rules take precedence over **allow** rules. Specificity does not change the order: a general ask rule beats a specific allow rule
 3. Explicit rules override `permissionMode` settings
 4. A `"!"`-prefixed deny or ask rule is confined to its own settings source (CC 2.1.269)
 

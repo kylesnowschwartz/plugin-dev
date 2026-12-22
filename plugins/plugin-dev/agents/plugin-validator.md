@@ -77,7 +77,7 @@ First, determine what type of validation is needed:
    - Verify required field: `name`
    - Check name format (kebab-case, no spaces)
    - Validate optional fields if present:
-     - `version`: Semantic versioning format (X.Y.Z)
+     - `version`: String; semantic versioning (X.Y.Z) is recommended, but Claude Code does not check it, so report another format as a suggestion, not an error
      - `description`: Non-empty string
      - `author`: Valid structure
      - `mcpServers`: Valid server configurations
@@ -180,7 +180,7 @@ When `.claude-plugin/marketplace.json` is detected, perform marketplace-specific
      - `plugins`: non-empty array
    - Validate optional `metadata` object:
      - `description`: string
-     - `version`: semver format
+     - `version`: string; semver recommended, report another format as a suggestion
      - `pluginRoot`: valid relative path
 
 2. **Validate Plugin Entries**:
@@ -192,7 +192,7 @@ When `.claude-plugin/marketplace.json` is detected, perform marketplace-specific
      - Object with `source: "github"`: has `repo` field
      - Object with `source: "url"`: has `url` field
    - Validate optional fields:
-     - `version`: semver format if present
+     - `version`: string; semver recommended, report another format as a suggestion
      - `license`: valid SPDX identifier if present
 
 3. **Check for Duplicate Names**:

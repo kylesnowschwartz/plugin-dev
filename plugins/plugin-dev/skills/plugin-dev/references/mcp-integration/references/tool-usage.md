@@ -133,7 +133,7 @@ To create a task:
 
 ### Agent Configuration
 
-Agents can see and call MCP tools without listing them in frontmatter, but seeing a tool is not the same as being approved to call it. Each call still goes through the permission system. Agents run in the background by default (CC 2.1.198), and a background agent that hits an unapproved permission request fails, because the user cannot be prompted. Pre-approve the MCP tools such an agent calls with permission allow rules (for example `mcp__plugin_asana_asana__asana_search_tasks`), or run it in the foreground. See `../../agent-development/references/advanced-agent-fields.md` (Background vs Foreground).
+Agents can see and call MCP tools without listing them in frontmatter, but seeing a tool is not the same as being approved to call it. Each call still goes through the permission system. Agents run in the background by default (CC 2.1.198), and a background agent's permission prompts appear in the main session. For unattended runs, where nobody can answer a prompt, pre-approve the MCP tools the agent calls with permission allow rules (for example `mcp__plugin_asana_asana__asana_search_tasks`). See `../../agent-development/references/advanced-agent-fields.md` (Background vs Foreground).
 
 ```markdown
 ---
@@ -156,7 +156,7 @@ Autonomous agent for generating Asana project status reports.
 
 ## Available Tools
 
-The agent can see all Asana MCP tools. The search and comment tools above must be allowed by permission rules when it runs in the background.
+The agent can see all Asana MCP tools. The search and comment tools above should be allowed by permission rules when it runs unattended.
 ```
 
 ### Agent Tool Access
@@ -164,7 +164,7 @@ The agent can see all Asana MCP tools. The search and comment tools above must b
 Agents have broader tool visibility than commands:
 
 - Can see any tool Claude determines is necessary, unless `tools` restricts the list
-- Still need permission for each call: background agents (the default) fail on an unapproved permission request, so pre-approve the MCP tools they call
+- Still need permission for each call: background agents (the default) prompt in the main session, so pre-approve the MCP tools they call for unattended runs
 - Should document which tools they typically use, so users know which allow rules to add
 
 ## Tool Call Patterns
@@ -616,7 +616,7 @@ Integrate multiple MCP servers:
 - MCP server configured correctly
 - Server connected (check `/mcp`)
 - Tool names match exactly (case-sensitive)
-- Restart Claude Code after config changes
+- After changing a plugin server's config, run `/reload-plugins` (interactive sessions) or start a new session
 
 ### Tool Calls Failing
 

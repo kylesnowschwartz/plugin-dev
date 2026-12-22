@@ -12,7 +12,7 @@ description: Deep code review
 argument-hint: [file-path]
 ---
 
-Initiate comprehensive review of @$1 using the code-reviewer agent.
+Initiate comprehensive review of @$0 using the code-reviewer agent.
 
 The agent will analyze:
 
@@ -44,7 +44,7 @@ description: Document API with standards
 argument-hint: [api-file]
 ---
 
-Document API in @$1 following plugin standards.
+Document API in @$0 following plugin standards.
 
 Use the api-docs-standards skill to ensure:
 
@@ -85,10 +85,10 @@ argument-hint: [file]
 allowed-tools: Bash(node *), Read
 ---
 
-Target: @$1
+Target: @$0
 
 Phase 1 - Static Analysis:
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/lint.js $1`
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/lint.js $0`
 
 Phase 2 - Deep Review:
 Launch code-reviewer agent for detailed analysis.
@@ -121,10 +121,10 @@ description: Deploy with validation
 argument-hint: [environment]
 ---
 
-Validate environment: `echo "$1" | grep -E "^(dev|staging|prod)$" || echo "INVALID"`
+Validate environment: `echo "$0" | grep -E "^(dev|staging|prod)$" || echo "INVALID"`
 
-If $1 is valid environment:
-Deploy to $1
+If $0 is valid environment:
+Deploy to $0
 Otherwise:
 Explain valid environments: dev, staging, prod
 Show usage: /deploy [environment]
@@ -138,10 +138,10 @@ description: Process configuration
 argument-hint: [config-file]
 ---
 
-Check file exists: `test -f $1 && echo "EXISTS" || echo "MISSING"`
+Check file exists: `test -f $0 && echo "EXISTS" || echo "MISSING"`
 
 If file exists:
-Process configuration: @$1
+Process configuration: @$0
 Otherwise:
 Explain where to place config file
 Show expected format

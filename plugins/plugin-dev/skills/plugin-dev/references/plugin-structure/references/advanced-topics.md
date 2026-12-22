@@ -344,13 +344,13 @@ For comprehensive coverage including configuration, behavior, supported events, 
 
 ### How Caching Works
 
-When a plugin is installed, Claude Code copies plugin content to a cache directory. Plugins run from the cache, not from their source location.
+When a plugin is installed, Claude Code copies plugin content to a cache directory. Plugins run from the cache, not from their source location. The exception is a relative-path plugin in a marketplace added from a local path: it loads in place from its source directory, and edits apply at the next session start or `/reload-plugins`. A `command` source in link mode also loads in place.
 
 ### Key Implications
 
 1. **No `../` paths:** Plugins cannot reference files outside their directory via `../` — the cache copy doesn't include parent directories
-2. **`${CLAUDE_PLUGIN_ROOT}` resolves to cache:** The variable points to the cached copy, not the source
-3. **Symlinks inside the plugin only:** A symlink whose target is also inside the plugin directory is resolved during the copy, so the target content is included. A symlink that resolves outside the plugin root makes installation fail (see Path Traversal Security below)
+2. **`${CLAUDE_PLUGIN_ROOT}` resolves to cache:** The variable points to the cached copy, not the source, except for plugins that load in place (above), where it points to the source directory
+3. **Symlinks depend on the target:** A link to a target within the plugin is kept as a relative symlink. A link to a target elsewhere in the same marketplace is replaced by the target's content. A link to a target outside the marketplace is skipped. For plugins installed from a local path, only links within the plugin are kept
 
 ### Workarounds for External Files
 
@@ -987,6 +987,34 @@ The `sandbox.filesystem.disabled` setting controls filesystem sandboxing:
 
 **Security implications:** Disabling filesystem sandboxing reduces security isolation. Use cautiously and only when necessary.
 
+### Sandbox Filesystem Ask Setting (CC 2.1.354)
+
+The `sandbox.filesystem.ask` setting lists paths that sandboxed commands cannot open until the user allows them on a prompt. It is unset by default and works in any settings file:
+
+```json
+{
+  "sandbox": {
+    "filesystem": {
+      "ask": [
+        "~/Notes",
+        { "path": "~/Reports", "access": "write", "yesLasts": "session" }
+      ]
+    }
+  }
+}
+```
+
+Each item is a path string or an object:
+
+- `path` — The path to protect
+- `access` (optional) — `"write"` blocks only writes
+- `reason` (optional) — Text shown on the prompt; ignored in project and local settings
+- `yesLasts` (optional) — `"session"` removes the choice to save the approval
+
+If a blocked command's error names the path, the prompt appears after Claude finishes responding. `claude -p` runs block listed paths with no prompt, which matters for plugins used in CI.
+
+**Implications for plugin developers:** Plugin scripts run by sandboxed Bash commands can be blocked on listed paths. Print an error that names the path, so the user gets the prompt.
+
 ### Sandbox Network Strict Allowlist (CC 2.1.219)
 
 The `sandbox.network.strictAllowlist` setting enforces a strict network allowlist:
@@ -1143,6 +1171,8 @@ claude plugin install pip-package-name
 
 **npm sources must be registry packages (CC 2.1.286).** Plugin installs refuse npm sources that are git repositories or folders, and install plugin dependencies only from registry packages. Publish the plugin, and any packages it depends on, to an npm registry; use a git or archive source for anything that is not published.
 
+**npm 7 or later is required (CC 2.1.354).** Installing a plugin from an npm source needs npm 7 or later on the user's machine. A wrapper around `npm` must pass on `NODE_OPTIONS` and stay in the same folder. State the requirement in the README of a plugin published to npm.
+
 **Git LFS content is not downloaded (CC 2.1.274).** Plugin and marketplace clones leave Git LFS files as pointer files. Keep anything a plugin needs at runtime out of LFS, or tell users to run `git lfs pull` in the checkout.
 
 **Version comes only from the plugin's own repository (CC 2.1.274).** A plugin or marketplace directory with no git repository of its own no longer takes its version from an enclosing git repository, such as a git-managed `~/.claude`. Set `version` in `plugin.json` for plugins distributed as plain directories.
@@ -1155,7 +1185,8 @@ Plugin installation now rejects plugin directories containing path traversal pat
 
 - Paths containing `..` segments (e.g., `skills/../../../etc/passwd`)
 - Relative paths that escape the plugin directory
-- Symlinks that resolve outside the plugin root
+
+Symlinks that leave the marketplace do not fail the install; they are skipped during the copy (see Plugin Caching above).
 
 **Behavior:**
 
@@ -1167,5 +1198,5 @@ Plugin installation now rejects plugin directories containing path traversal pat
 
 - Audit plugin directory structure for any `..` path segments
 - Ensure all skill, hook, and MCP server references use relative paths within the plugin
-- Avoid symlinks that point outside the plugin directory
+- Avoid symlinks that point outside the plugin directory; depending on the source, they are replaced by a copy or skipped
 - Test plugin installation after any directory restructuring

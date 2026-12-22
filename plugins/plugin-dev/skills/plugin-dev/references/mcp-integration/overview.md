@@ -30,7 +30,7 @@ Plugin-bundled MCP servers auto-start and interact with user/project MCP configs
 
 ### Reserved Server Names (CC 2.1.128)
 
-The server name `workspace` is reserved by Claude Code. Do not use `"workspace"` as an MCP server name in plugin configurations — it will conflict with Claude Code's internal workspace server.
+Claude Code reserves the names of its built-in servers, including `workspace`, `claude-in-chrome`, `computer-use`, `Claude Preview`, and `Claude Browser`. A configured server with a reserved name is skipped at load with a warning, and `claude mcp add` rejects the name. Do not use one in a plugin configuration. Since CC 2.1.354, cloud and Remote Control sessions also skip a connector with a reserved name when the connector list updates, as they do at startup; rename the connector to use it.
 
 **`anthropic-skills` lists no skills or prompts (CC 2.1.282).** An MCP server configured under the name `anthropic-skills` still exposes its tools, but Claude Code lists none of its skills or prompts. Rename the server to list them again. CC 2.1.282 applied the same rule to `claude-ai`, and CC 2.1.283 reverted that, so a `claude-ai` server lists its skills and prompts normally.
 
@@ -205,7 +205,7 @@ When MCP servers provide tools, they're automatically prefixed:
 
 - Plugin: `asana`
 - Server: `asana`
-- Tool: `create_task`
+- Tool: `asana_create_task`
 - **Full name:** `mcp__plugin_asana_asana__asana_create_task`
 
 claude.ai connector tools are named `mcp__claude_ai_<server>__<tool>`. Deny and ask rules, hook matchers, and `disallowedTools` entries can also use the connector's terminal name, such as `mcp__claude_ai_Slack`; Claude Desktop honors those since CC 2.1.319 (once Desktop ships that version), and the alias never applies to allow rules.
@@ -345,7 +345,7 @@ To add MCP integration to a plugin:
 8. Test error cases (connection failures, auth errors)
 9. Document MCP integration in plugin README
 
-Focus on stdio for custom/local servers and HTTP for hosted services (Claude Code handles OAuth for HTTP; SSE is deprecated). For server lifecycle, testing/validation, debugging (`claude --debug`, `/mcp`), error handling, performance (`alwaysLoad`, lazy loading), output/description limits, and the full `claude mcp` CLI (including `login`/`logout` and `serve`), see `references/operations.md`.
+Focus on stdio for custom/local servers and HTTP for hosted services (Claude Code handles OAuth for HTTP; SSE is deprecated). For server lifecycle, testing/validation, debugging (`claude --debug`, `/mcp`), error handling, performance (`alwaysLoad`, startup connection and deferred tools), output/description limits, and the full `claude mcp` CLI (including `login`/`logout` and `serve`), see `references/operations.md`.
 
 ## Routing Table
 

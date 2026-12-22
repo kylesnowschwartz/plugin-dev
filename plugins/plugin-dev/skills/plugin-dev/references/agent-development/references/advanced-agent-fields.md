@@ -154,10 +154,10 @@ All hook events are supported in agent frontmatter. Key behavior difference:
 
 ### Background vs Foreground
 
-- **Background** (default since CC 2.1.198 for the main conversation's subagents): Runs concurrently with the main conversation. All permissions must be pre-approved at spawn time since the user cannot be prompted. Since CC 2.1.302 the desktop app and VS Code always run the main conversation's subagents in the background, as the terminal does, rather than letting Claude choose. A subagent's own Agent calls in `claude -p`, the Agent SDK, the desktop app, and VS Code run in the foreground by default (CC 2.1.302).
+- **Background** (default since CC 2.1.198 for the main conversation's subagents): Runs concurrently with the main conversation. Its permission prompts appear in the main session. Since CC 2.1.302 the desktop app and VS Code always run the main conversation's subagents in the background, as the terminal does, rather than letting Claude choose. A subagent's own Agent calls in `claude -p`, the Agent SDK, the desktop app, and VS Code run in the foreground by default (CC 2.1.302).
 - **Foreground** (`run_in_background: false` on the Agent tool call): Blocks the main conversation until the agent completes. User can interact if the agent requests permission.
 
-Background agents that encounter an unapproved permission request will fail. Design tool restrictions (`tools`, `permissionMode`) accordingly when agents may run in background.
+A background agent that needs an unapproved permission waits on a prompt in the main session. In unattended runs nobody can answer it, so pre-approve what the agent needs with allow rules, and set `tools` and `permissionMode` accordingly.
 
 **`permissions.denyInsteadOfPrompting` (CC 2.1.319).** With this user setting on, a tool call that would wait on a permission prompt is denied and the turn continues, in terminal sessions, subagents, and teammates. A foreground agent then gets a denial where it would have asked the user. See `permission-modes-rules.md` (Settings That Change Prompting). A `disallowedTools` entry written with a claude.ai connector's terminal name (`mcp__claude_ai_Slack`) applies in Claude Desktop since CC 2.1.319; see `permission-modes-rules.md` (MCP Tool Patterns).
 
@@ -183,19 +183,31 @@ Agent transcripts are stored at `~/.claude/projects/{project}/{sessionId}/subage
 
 ### Restricting Spawnable Agent Types
 
-Use `Task(agent_type1, agent_type2)` syntax in settings.json allow rules to control which agent types can be spawned:
+Use deny rules in settings.json to block agent types:
 
 ```json
 {
   "permissions": {
-    "allow": ["Task(code-reviewer, test-runner)"]
+    "deny": ["Agent(code-reviewer)"]
   }
 }
 ```
 
-- `Task(type1, type2)` — only these agent types can be spawned
-- `Task` (no parentheses) — allow any subagent
-- Omitting `Task` entirely — cannot spawn any subagents
+- `Agent(agent-name)` in `deny` — blocks that agent type
+- `Agent(agent-name)` in `allow` — runs that type without a prompt; other types stay callable
+- No `Agent` rule — subagents stay callable, because allow rules only pre-approve
+
+To restrict spawning from an agent itself, use its `tools` field: leaving `Agent` out means it cannot spawn subagents. `Agent(worker, researcher)` in `tools` limits the types only when that agent runs as the main thread with `claude --agent`; in a subagent definition the list is ignored. `Task` is an alias of `Agent` in these rules.
+
+## Opus 5.6 and Sonnet 5.6 (CC 2.1.354)
+
+The `opus` and `sonnet` aliases resolve to `claude-opus-5-6` and `claude-sonnet-5-6` on most plans and providers. An agent with `model: opus` or `model: sonnet` changes model on upgrade. Exceptions:
+
+- **Enterprise plans:** both are off until an admin turns them on, and the default stays on Opus 5.5
+- **Amazon Bedrock:** the Mantle endpoint (`bedrock-mantle`) does not have them, and the EU, Japan, and Australia stay on an older Opus and Sonnet while they have no 5.6 profile
+- **Claude apps gateway:** stays on the 5.5 models until an admin lists the 5.6 models under `models`
+
+Both start at medium effort; a level saved for Opus 5.5 or Sonnet 5.5 does not carry over. Set `effort` in the agent's frontmatter when it needs another level. To keep an agent on the model it was tuned for, pin `claude-opus-5-5` or `claude-sonnet-5-5`.
 
 ## Built-in Agent Types
 
@@ -282,7 +294,7 @@ Team leads coordinate work across multiple teammates. Key design considerations:
 - **Tools**: Team leads get `SendMessage` and `Task` (for spawning). They get `TaskCreate`, `TaskUpdate`, and `TaskList` only in a session that has the Task tools, which the model gates (next paragraph); team leads are not exempt. Without them, the team coordinates through messages instead of a shared task list. `TeamCreate` and `TeamDelete` are not offered (see [Removed Team Tools](#removed-team-tools-cc-21178)).
 - **Shutting down teammates (CC 2.1.304)**: before CC 2.1.304, approving a teammate's shutdown request from the main session exited the whole CLI. Since CC 2.1.304 it no longer does.
 
-**Task-tracking tools are model-gated (CC 2.1.268).** `TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`, and `TodoWrite` are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, and Haiku 4.5. On newer models, including Opus 5 and Opus 5.5 (the default Opus model since CC 2.1.280), they are absent unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set. An agent whose `tools` list names them, or whose system prompt instructs it to track work with them, silently loses that capability on a default-model session. Claude Haiku 5.5 is not on the list either: the CC 2.1.296 binary's gating set ends at `claude-haiku-4-5`. Since CC 2.1.293, `haiku` resolves to Haiku 5.5 on the Anthropic API, so a `model: haiku` agent there no longer gets these tools, though it did on Haiku 4.5. Design agents to report progress in their output rather than depending on task-tracking tools being present.
+**Task-tracking tools are model-gated (CC 2.1.268).** `TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`, and `TodoWrite` are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, and Haiku 4.5. On newer models, including Opus 5, Opus 5.5, Opus 5.6, and Sonnet 5.6 (the default Opus and Sonnet on most plans and providers since CC 2.1.354), they are absent unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set. An agent whose `tools` list names them, or whose system prompt instructs it to track work with them, silently loses that capability on a default-model session. Claude Haiku 5.5 is not on the list either: the CC 2.1.296 binary's gating set ends at `claude-haiku-4-5`. Since CC 2.1.293, `haiku` resolves to Haiku 5.5 on the Anthropic API, so a `model: haiku` agent there no longer gets these tools, though it did on Haiku 4.5. The `sonnet` alias lost them the same way in CC 2.1.354, when it moved to Sonnet 5.6 in most Amazon Bedrock regions (was 4.5) and on Claude Platform on AWS (was 4.6). Design agents to report progress in their output rather than depending on task-tracking tools being present.
 
 ### Permission Inheritance
 
@@ -675,7 +687,7 @@ Subagents deliver their full final report to their caller through one `SubagentH
 - Put everything the caller needs (findings, file paths, status) in the handback report. Text written after it does not reach the caller
 - A system prompt that says "end with a summary" now means "put the summary in the handback"
 - Write the report as data, not directives (see the section above), so the review has no reason to flag or withhold it
-- A `SubagentStop` hook can block a subagent that ends through `SubagentHandback` since CC 2.1.353, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times, and its `last_assistant_message` input holds the handback report. Before CC 2.1.353 such a hook could not block the subagent, and the field held the closing text, not the report. See `../../hook-development/references/event-schemas.md` (SubagentStop)
+- A `SubagentStop` hook can block a subagent that ends through `SubagentHandback` since CC 2.1.353, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times, and its `last_assistant_message` input holds the handback report. Before CC 2.1.353 such a hook could not block the subagent, and the field held the closing text, not the report. Structured output is different: since CC 2.1.354 a `SubagentStop` hook can neither block it nor read it in `last_assistant_message`, so use a `PreToolUse` hook on `StructuredOutput`. See `../../hook-development/references/event-schemas.md` (SubagentStop)
 
 ### Non-Fork Subagent Delegation (CC 2.1.235)
 
@@ -709,7 +721,7 @@ When `general-purpose` agents are unavailable (restricted environments, certain 
 
 ### Background Job Agent Behavior (CC 2.1.128)
 
-**MCP limitation:** MCP tools are unavailable in background subagents. If your agent relies on MCP tools (from the plugin's `.mcp.json`), it must run in foreground mode. Design agents that may run in background to use only built-in tools.
+**MCP tools:** A background subagent keeps every MCP tool, including those from the plugin's `.mcp.json`; it does not need foreground mode to use them. Permission prompts for its calls appear in the main session. For unattended runs, where nobody can answer, pre-approve the MCP tools with permission allow rules.
 
 Claude Code includes built-in background-agent instructions (introduced in CC 2.1.117, reworked in CC 2.1.128 to replace the earlier background-job behavior system prompt). When agents run in background mode, they receive guidance to:
 

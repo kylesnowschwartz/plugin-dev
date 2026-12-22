@@ -17,12 +17,11 @@ claude -p "Analyze this codebase for security issues" --allowedTools "Read,Grep,
 - **CLAUDE.md:** Project and user memory files load normally.
 - **Agents:** Can be spawned via Task tool during execution.
 - **Skills (automatic use):** Any skill whose description matches the task can be used automatically, whatever `user-invocable` is set to. The description is always in context; the skill body loads only when the skill is invoked.
+- **Skills and custom commands (by name):** User-invoked skills and custom commands run when the prompt starts with `/skill-name`. Some built-in slash commands run too, including `claude -p "/reload-plugins"` (CC 2.1.260).
 
 ### What Does NOT Work in Headless Mode
 
-- **Skill slash commands:** `/skill-name` invocation requires an interactive session. Skills cannot be invoked via slash commands in `-p` mode. This is scoped to skills — some built-in slash commands do run headless, including `claude -p "/reload-plugins"` (CC 2.1.260).
 - **Interactive prompts:** `AskUserQuestion` tool is not available — there's no user to answer.
-- **Skill tool (manual):** Users can't type `/` to invoke skills. Instead, describe the task and let Claude use the skill content if loaded.
 
 ### Internal Errors Exit Non-Zero (CC 2.1.277)
 
@@ -36,15 +35,15 @@ With text or JSON output, `claude -p` exits with status 1, not 0, when a skill o
 
 In `claude -p` and piped runs, a skill's or command's `[BANG]` shell lines that use piped arguments, beyond one plain word, are left for Claude to run instead of running as the skill or command loads. Changelog (2.1.348): "pass arguments you trust in the prompt instead". A skill used in CI should not depend on such a line having run at load.
 
-### Workaround for Skills
+### Running Skills
 
-Instead of invoking `/review` in headless mode, describe the task:
+Start the prompt with the skill's name, or describe the task:
 
 ```bash
-# Won't work:
+# Run a skill or custom command by name
 claude -p "/review"
 
-# Works — describe what you want:
+# Or describe the task and let Claude pick the skill
 claude -p "Review the codebase for code quality issues"
 ```
 
@@ -62,13 +61,15 @@ claude -p "Fix the bug" --allowedTools "Read,Write,Edit,Bash(git *)"
 
 **Permission rule syntax:**
 
-| Pattern                | Matches                                                      |
-| ---------------------- | ------------------------------------------------------------ |
-| `Read`                 | All Read tool calls                                          |
-| `Bash(git *)`          | Bash commands starting with "git " (prefix match with space) |
-| `mcp__*`               | All MCP tool calls                                           |
-| `mcp__plugin_myplug_*` | Tools from a specific plugin's MCP server                    |
-| `Write,Edit`           | Multiple tools (comma-separated)                             |
+| Pattern                          | Matches                                                      |
+| -------------------------------- | ------------------------------------------------------------ |
+| `Read`                           | All Read tool calls                                          |
+| `Bash(git *)`                    | Bash commands starting with "git " (prefix match with space) |
+| `mcp__github__*`                 | All tools of the MCP server `github`                         |
+| `mcp__plugin_myplug_myserver__*` | All tools of one MCP server of a plugin                      |
+| `Write,Edit`                     | Multiple tools (comma-separated)                             |
+
+MCP wildcards need the full `mcp__<server>__` prefix. An entry such as `mcp__*` is skipped and approves nothing.
 
 **Pass the list as one value (CC 2.1.333).** `--allowedTools` and `--tools` stop the launch on some lists given as several separate values. Put the whole list in one quoted, comma-separated value, as in the examples above: `--allowedTools "Read,Edit,Write"`, not `--allowedTools Read Edit Write`. A CI script that passed several values can fail to start after upgrading.
 
@@ -86,7 +87,7 @@ Limit autonomous tool-use iterations to control cost and runtime:
 claude -p "Run tests and fix failures" --allowedTools "Read,Edit,Bash" --max-turns 10
 ```
 
-Each tool call counts as one turn. Without this limit, Claude may iterate indefinitely on complex tasks.
+One turn is one pass through the agent loop, so a response with several parallel tool calls counts as one turn. Count each turn that has tool calls, plus one for the final text-only response. Without this limit, Claude may iterate indefinitely on complex tasks.
 
 **Subagents do not extend a run (CC 2.1.304).** `--max-turns`, Stop, and ended input also end a run whose plugin spawns new subagents or re-runs a finished one. Before CC 2.1.304, a plugin could keep a headless run going past those limits that way. A plugin that relied on it to finish work in headless mode now stops at the limit; split the work into separate runs or raise `--max-turns`.
 
@@ -119,6 +120,8 @@ claude -p "Extract function signatures from auth.py" \
   --output-format json \
   --json-schema '{"type":"object","properties":{"functions":{"type":"array","items":{"type":"string"}}},"required":["functions"]}'
 ```
+
+**With `--agent` (CC 2.1.354):** before CC 2.1.354, `--json-schema` returned no structured output when `--agent` named an agent with a `tools` list. CC 2.1.354 also fixes a CC 2.1.353 regression that reported success when the content filter stopped the reply.
 
 **Plugin design tip:** If your plugin provides analysis workflows, document example JSON schemas users can use for structured CI output.
 

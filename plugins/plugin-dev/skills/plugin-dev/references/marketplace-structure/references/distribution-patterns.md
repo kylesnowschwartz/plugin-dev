@@ -57,7 +57,7 @@ Test marketplaces locally before publishing:
 /plugin marketplace add ./path/to/marketplace.json
 ```
 
-For a local-directory marketplace, `${CLAUDE_PLUGIN_ROOT}` for an installed plugin points at the source directory itself rather than a cached copy, so edits to the plugin's files apply on the next session without reinstalling.
+For a relative-path plugin in a marketplace added from a local path, `${CLAUDE_PLUGIN_ROOT}` points at the source directory itself rather than a cached copy, so edits to the plugin's files apply at the next session start or `/reload-plugins` without reinstalling.
 
 ## Team Distribution Patterns
 

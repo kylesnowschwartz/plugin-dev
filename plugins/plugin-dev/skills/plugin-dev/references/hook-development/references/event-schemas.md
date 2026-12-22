@@ -59,9 +59,11 @@ All fields are optional. Omitted fields use defaults.
 | 2     | Blocking error. stderr content fed to Claude or user     |
 | Other | Non-blocking error. Shown in verbose/debug mode only     |
 
-**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. Without the setting a failure lets the action through, with one exception since CC 2.1.353: an `mcp_tool` hook whose server's connection or session is lost blocks the guarded action in some cases; set `"onFailure": "continue"` to let it go ahead. See `advanced.md` (onFailure).
+**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. Without the setting a failure lets the action through. Since CC 2.1.354 an `mcp_tool` hook is retried when its server's connection is lost, so its tool may run twice; set `"onFailure": "block"` to block the action if the retry fails. See `advanced.md` (onFailure).
 
 **SessionStart/Setup/SubagentStart stderr fix (CC 2.1.199):** These hooks now properly show stderr in the transcript when exiting with code 2. Previously, stderr was silently hidden for these specific hooks, making debugging difficult. Error messages now appear correctly in the transcript.
+
+**Read-only config folder (CC 2.1.354):** SessionStart, Setup, CwdChanged, and FileChanged hooks run when the Claude Code config folder is read-only, as it can be in containers and CI. Before CC 2.1.354 they were skipped.
 
 ---
 
@@ -627,6 +629,8 @@ The field list comes from the official hooks reference; it does not enumerate th
 
 **Rewrites the tool cannot use (CC 2.1.334).** When a managed `PostToolUse` hook's rewrite does not fit what the tool can use, Claude gets an error that says so instead of the rewrite. Return the tool's own output shape to keep the rewrite applied.
 
+**A failed call stays an error (CC 2.1.354).** When a managed `PostToolUse` hook rewrites the output of a failed tool call, the call stays an error, so the rewrite cannot turn it into a success.
+
 **Results that cannot be replaced (CC 2.1.321-2.1.323).** In Cowork cloud sessions, a PostToolUse hook can no longer replace the answer to `AskUserQuestion` or the plan in `ExitPlanMode`'s result; Claude reads the originals (CC 2.1.321). In cloud scheduled tasks, a PostToolUse hook from the user's own settings can no longer replace the plan in `ExitPlanMode`'s result (CC 2.1.323). A hook that rewrites those results elsewhere should not assume the rewrite applies in these environments.
 
 **Continue on block (CC 2.1.139):** PostToolUse hooks support a `continueOnBlock` option on the hook entry. When set and the hook returns `decision: "block"`, the rejection reason is fed back to Claude as context instead of stopping execution entirely. This lets the hook provide corrective feedback while letting Claude continue working.
@@ -970,6 +974,8 @@ Same semantics as Stop: blocking causes the subagent to continue working with `r
 
 **Subagents that report through `SubagentHandback` (CC 2.1.353):** A SubagentStop hook can block a subagent that ends by handing its report back through the `SubagentHandback` tool, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times (the Stop block cap). For such a subagent, `last_assistant_message` now holds the handback report. Before CC 2.1.353 the hook could not block it, and `last_assistant_message` held the subagent's closing text, not the delivered report; the official hooks page still describes that older behavior. A hook that checks the delivered result can read it from `last_assistant_message` on CC 2.1.353 and later.
 
+**Structured output is out of reach (CC 2.1.354).** A SubagentStop hook cannot block a subagent's structured output or read it in `last_assistant_message`; CC 2.1.354 reverted this ability, which the changelog dates to CC 2.1.353. Use a `PreToolUse` hook with the matcher `StructuredOutput` to check or block it. The revert names structured output only, so the `SubagentHandback` behavior above still applies.
+
 **Empty agent type (CC 2.1.275):** A SubagentStop hook with a specific `matcher` fires only for subagents whose `agent_type` matches it. Before CC 2.1.275, such a hook also fired for every stopping subagent whose agent type was empty. To handle those subagents, register the hook with no matcher (or `*`) and branch on `agent_type` in the script.
 
 **Matchers:** Agent type names (same as SubagentStart)
@@ -1279,6 +1285,8 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 > **worktree.baseRef setting (CC 2.1.133):** The `worktree.baseRef` setting controls the base reference for new worktrees. Options are `fresh` (default, branch from `origin/<default-branch>`) and `head` (branch from current local HEAD). Hooks processing WorktreeCreate events can check this setting to understand the worktree's origin point.
 
 **Plugin hooks and `--worktree` (CC 2.1.300).** Plugin WorktreeCreate and WorktreeRemove hooks run when Claude Code starts with `--worktree`; before CC 2.1.300 they did not. They still do not run under `--tmux`. Since CC 2.1.301, quitting asks before removing a worktree made by a WorktreeCreate hook when it may hold unpushed commits; before that it was removed without asking.
+
+**Leftover folders (CC 2.1.354).** In Remote Control, a failed start no longer deletes a folder that a WorktreeCreate hook made for a returning session. If the hook then fails because the folder exists, the user has to back it up and remove it, so handle an existing target folder in the hook.
 
 **Matchers:** Not supported.
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched outside the conversation loop, so prompt and agent hooks cannot run on it.
@@ -1604,7 +1612,7 @@ Observability only. No decision control.
 }
 ```
 
-**Output:** Observability only. No decision control.
+**Output:** Cannot block the switch. Plain stdout on exit code 0, or `hookSpecificOutput.additionalContext`, reaches Claude with the next request after the switch.
 
 **Key behaviors:**
 

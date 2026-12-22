@@ -19,15 +19,15 @@ argument-hint: [pr-number]
 allowed-tools: Bash(gh *), Read, Grep
 ---
 
-# PR Review Workflow for #$1
+# PR Review Workflow for #$0
 
 ## Step 1: Fetch PR Details
 
-`gh pr view $1 --json title,body,author,files`
+`gh pr view $0 --json title,body,author,files`
 
 ## Step 2: Review Files
 
-Files changed: `gh pr diff $1 --name-only`
+Files changed: `gh pr diff $0 --name-only`
 
 For each file:
 
@@ -37,7 +37,7 @@ For each file:
 
 ## Step 3: Run Checks
 
-Test status: `gh pr checks $1`
+Test status: `gh pr checks $0`
 
 Verify:
 
@@ -148,7 +148,7 @@ argument-hint: [environment]
 allowed-tools: Bash(git *), Bash(npm *), Read
 ---
 
-# Deploy to $1
+# Deploy to $0
 
 ## Pre-flight Checks
 
@@ -168,9 +168,9 @@ Status: `git status --short`
    - If tests pass: Continue
 
 3. Environment:
-   - If $1 = 'production': Extra validation
-   - If $1 = 'staging': Standard process
-   - If $1 = 'dev': Minimal checks
+   - If $0 = 'production': Extra validation
+   - If $0 = 'staging': Standard process
+   - If $0 = 'dev': Minimal checks
 
 **Workflow decision:**
 Based on above, proceeding with: [determined workflow]
@@ -486,12 +486,12 @@ description: Deploy with optional version
 argument-hint: [environment] [version]
 ---
 
-Environment: ${1:-staging}
-Version: ${2:-latest}
+Arguments given: $ARGUMENTS
 
-Deploying ${2:-latest} to ${1:-staging}...
+The first argument is the environment and the second is the version.
+Deploy that version to that environment.
 
-Note: Using defaults for missing arguments:
+Use defaults for missing arguments:
 
 - Environment defaults to 'staging'
 - Version defaults to 'latest'
@@ -505,13 +505,13 @@ description: Deploy to validated environment
 argument-hint: [environment]
 ---
 
-Environment: $1
+Environment: $0
 
 Validating environment...
 
 valid_envs="dev staging production"
-if ! echo "$valid_envs" | grep -w "$1" > /dev/null; then
-ERROR: Invalid environment '$1'
+if ! echo "$valid_envs" | grep -w "$0" > /dev/null; then
+ERROR: Invalid environment '$0'
 Valid options: dev, staging, production
 Exit.
 fi
@@ -527,7 +527,7 @@ description: Deploy with shorthand
 argument-hint: [env-shorthand]
 ---
 
-Input: $1
+Input: $0
 
 Expanding shorthand:
 
@@ -535,11 +535,11 @@ Expanding shorthand:
 - s/stg → staging
 - p/prod → production
 
-case "$1" in
+case "$0" in
 d|dev) ENV="development";;
 s|stg) ENV="staging";;
 p|prod) ENV="production";;
-\*) ENV="$1";;
+\*) ENV="$0";;
 esac
 
 Deploying to: $ENV
@@ -690,17 +690,17 @@ General best practices for writing individual commands (complementing the workfl
 3. **Document format:** Explain expected argument format
 4. **Handle edge cases:** Consider missing or invalid arguments
 
-Inline validation can be expressed directly in the prompt with `$IF`:
+Inline validation can be written as plain instructions in the prompt:
 
 ```markdown
 ---
 argument-hint: [pr-number]
 ---
 
-$IF($1,
-Review PR #$1,
-Please provide a PR number. Usage: /review-pr [number]
-)
+Arguments given: $ARGUMENTS
+
+If no PR number was given, reply "Please provide a PR number. Usage: /review-pr [number]" and stop.
+Otherwise, review that PR.
 ```
 
 ### File References
@@ -729,14 +729,14 @@ argument-hint: [environment]
 allowed-tools: Write, Bash(git *)
 ---
 
-# Initialize Deployment to $1
+# Initialize Deployment to $0
 
 Creating workflow state...
 
 ## \`\`\`yaml
 
 workflow: deployment
-environment: $1
+environment: $0
 branch: `git branch --show-current`
 commit: `git rev-parse HEAD`
 stage: initialized

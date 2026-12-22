@@ -89,20 +89,7 @@ Set `lspServers` in `plugin.json` to add further configuration sources alongside
 }
 ```
 
-**transport** (optional): Communication transport - `stdio` (default) or `socket`. Socket transport connects to the server via TCP port instead of stdin/stdout:
-
-```json
-{
-  "lspServers": {
-    "dart": {
-      "transport": "socket",
-      "command": "dart",
-      "args": ["language-server", "--port", "8123"],
-      "extensionToLanguage": { ".dart": "dart" }
-    }
-  }
-}
-```
+**transport** (optional): Communication transport, `stdio` (default) or `socket`. Claude Code accepts `socket` but runs every server over stdio, so leave the field out and start the server in its stdio mode. The server must write only LSP messages to stdout.
 
 **initializationOptions** (optional): Options passed to the server during LSP initialization. Use this to configure server-specific behavior at startup:
 

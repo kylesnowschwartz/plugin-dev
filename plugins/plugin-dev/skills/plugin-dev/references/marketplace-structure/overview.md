@@ -168,7 +168,7 @@ For GitLab, Bitbucket, or self-hosted git:
 }
 ```
 
-`version` takes a version or range, and `registry` sets a custom registry URL. **Since CC 2.1.275, npm plugins are fetched with `npm pack --ignore-scripts` and integrity-verified, so the package's install scripts (`preinstall`, `install`, `postinstall`, `prepare`) never run.** Publish the plugin already built. Anything generated on the user's machine belongs in a `SessionStart` hook that writes to `${CLAUDE_PLUGIN_DATA}`. **Since CC 2.1.286, installs refuse npm sources that are git repositories or folders, and install plugin dependencies only from registry packages.** An npm source must name a package published to a registry; use a `github`, `url`, or archive source for anything that is not.
+`version` takes a version or range, and `registry` sets a custom registry URL. **Since CC 2.1.275, npm plugins are fetched with `npm pack --ignore-scripts` and integrity-verified, so the package's install scripts (`preinstall`, `install`, `postinstall`, `prepare`) never run.** Publish the plugin already built. Anything generated on the user's machine belongs in a `SessionStart` hook that writes to `${CLAUDE_PLUGIN_DATA}`. **Since CC 2.1.286, installs refuse npm sources that are git repositories or folders, and install plugin dependencies only from registry packages.** An npm source must name a package published to a registry; use a `github`, `url`, or archive source for anything that is not. **Since CC 2.1.354, users need npm 7 or later to install npm plugins.** A wrapper around `npm` must pass on `NODE_OPTIONS` and stay in the same folder.
 
 **Git LFS (CC 2.1.274):** GitHub and git URL sources, and the marketplace repository itself, are cloned with Git LFS files left as pointer files. Keep runtime files out of LFS. A user who needs the content runs `git lfs pull` in the checkout.
 
@@ -455,9 +455,9 @@ Use the `plugin-validator` agent with marketplace support for comprehensive vali
 - `examples/team-marketplace.md` - Internal company marketplace template
 - `examples/community-marketplace.md` - Public multi-plugin marketplace template
 
-## Related Skills
+## Related Topics
 
-- **plugin-structure** - For individual plugin `plugin.json` details
+- **plugin-structure** topic (`../plugin-structure/overview.md`) - For individual plugin `plugin.json` details
 - **plugin-validator** agent - For validating marketplace structure
 
 ## Working Example
