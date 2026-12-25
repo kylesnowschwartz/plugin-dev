@@ -168,7 +168,7 @@ For GitLab, Bitbucket, or self-hosted git:
 }
 ```
 
-`version` takes a version or range, and `registry` sets a custom registry URL. **Since CC 2.1.275, npm plugins are fetched with `npm pack --ignore-scripts` and integrity-verified, so the package's install scripts (`preinstall`, `install`, `postinstall`, `prepare`) never run.** Publish the plugin already built. Anything generated on the user's machine belongs in a `SessionStart` hook that writes to `${CLAUDE_PLUGIN_DATA}`. **Since CC 2.1.286, installs refuse npm sources that are git repositories or folders, and install plugin dependencies only from registry packages.** An npm source must name a package published to a registry; use a `github`, `url`, or archive source for anything that is not.
+`version` takes a version or range, and `registry` sets a custom registry URL. **Since CC 2.1.275, npm plugins are fetched with `npm pack --ignore-scripts` and integrity-verified, so the package's install scripts (`preinstall`, `install`, `postinstall`, `prepare`) never run.** Publish the plugin already built. Anything generated on the user's machine belongs in a `SessionStart` hook that writes to `${CLAUDE_PLUGIN_DATA}`. **Since CC 2.1.286, installs refuse npm sources that are git repositories or folders, and install plugin dependencies only from registry packages.** An npm source must name a package published to a registry; use a `github`, `url`, or archive source for anything that is not. **Since CC 2.1.354, plugins installed from npm need npm 7 or later** on the user's machine; a wrapper around `npm` has to pass on `NODE_OPTIONS` and stay in the same folder.
 
 **Git LFS (CC 2.1.274):** GitHub and git URL sources, and the marketplace repository itself, are cloned with Git LFS files left as pointer files. Keep runtime files out of LFS. A user who needs the content runs `git lfs pull` in the checkout.
 
@@ -191,18 +191,7 @@ Lock plugins to exact versions for reproducibility:
 - `ref` — Branch, tag, or (CC 2.1.325) the full SHA of a commit on a branch or tag. Clients older than CC 2.1.325 cannot clone a SHA pin, so the marketplace stops loading for them; the official reference gives v2.1.324 as the minimum, a version with no release notes. See `references/schema-reference.md`
 - `sha` — Exact commit SHA for integrity verification
 
-### Host Pattern Sources
-
-Match any repository from a specific host:
-
-```json
-{
-  "name": "internal-plugin",
-  "source": {
-    "hostPattern": "https://git.company.com/*"
-  }
-}
-```
+`hostPattern` is not a plugin source. It is a regular expression used in the managed settings `strictKnownMarketplaces` and `blockedMarketplaces`, for example `{ "source": "hostPattern", "hostPattern": "^git\\.example\\.com$" }`.
 
 ### Command Sources (CC 2.1.229)
 
@@ -212,6 +201,7 @@ Execute a local command that outputs a plugin directory path:
 {
   "name": "dynamic-plugin",
   "source": {
+    "source": "command",
     "command": "/usr/local/bin/fetch-plugin --name dynamic-plugin"
   }
 }

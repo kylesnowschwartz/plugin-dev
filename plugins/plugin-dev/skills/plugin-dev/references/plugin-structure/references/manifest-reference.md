@@ -409,7 +409,7 @@ MCP server configuration location or inline definition.
 #### lspServers
 
 **Type**: Object, keyed by language
-**Default**: none
+**Default**: `.lsp.json`; servers declared in the manifest merge with it
 
 LSP server configuration, keyed by language, providing go-to-definition, find-references, and hover for matching files.
 

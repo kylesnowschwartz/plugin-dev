@@ -128,11 +128,12 @@ Share state between hooks using temporary files:
 # Hook 1: Analyze and save state
 #!/bin/bash
 input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
 command=$(echo "$input" | jq -r '.tool_input.command')
 
 # Analyze command
 risk_level=$(calculate_risk "$command")
-echo "$risk_level" > /tmp/hook-state-$$
+echo "$risk_level" > "/tmp/hook-state-$session_id"
 
 exit 0
 ```
@@ -140,7 +141,9 @@ exit 0
 ```bash
 # Hook 2: Use saved state
 #!/bin/bash
-risk_level=$(cat /tmp/hook-state-$$ 2>/dev/null || echo "unknown")
+input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
+risk_level=$(cat "/tmp/hook-state-$session_id" 2>/dev/null || echo "unknown")
 
 if [ "$risk_level" = "high" ]; then
   echo "High risk operation detected" >&2
@@ -148,7 +151,7 @@ if [ "$risk_level" = "high" ]; then
 fi
 ```
 
-**Important:** This only works for sequential hook events (e.g., PreToolUse then PostToolUse), not parallel hooks.
+**Important:** This only works for sequential hook events (e.g., PreToolUse then PostToolUse), not parallel hooks. Key the file on `session_id` from the hook input. Each hook run is a new process, so a name built from `$$` (the shell's process ID) is different every time and a later hook never finds the file.
 
 ## Dynamic Hook Configuration
 
@@ -293,8 +296,10 @@ Coordinate hooks across different events:
 ```bash
 #!/bin/bash
 # Initialize session tracking
-echo "0" > /tmp/test-count-$$
-echo "0" > /tmp/build-count-$$
+input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
+echo "0" > "/tmp/test-count-$session_id"
+echo "0" > "/tmp/build-count-$session_id"
 ```
 
 **PostToolUse - Track events:**
@@ -302,13 +307,14 @@ echo "0" > /tmp/build-count-$$
 ```bash
 #!/bin/bash
 input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
 tool_name=$(echo "$input" | jq -r '.tool_name')
 
 if [ "$tool_name" = "Bash" ]; then
   command=$(echo "$input" | jq -r '.tool_response')
   if [[ "$command" == *"test"* ]]; then
-    count=$(cat /tmp/test-count-$$ 2>/dev/null || echo "0")
-    echo $((count + 1)) > /tmp/test-count-$$
+    count=$(cat "/tmp/test-count-$session_id" 2>/dev/null || echo "0")
+    echo $((count + 1)) > "/tmp/test-count-$session_id"
   fi
 fi
 ```
@@ -317,7 +323,9 @@ fi
 
 ```bash
 #!/bin/bash
-test_count=$(cat /tmp/test-count-$$ 2>/dev/null || echo "0")
+input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
+test_count=$(cat "/tmp/test-count-$session_id" 2>/dev/null || echo "0")
 
 if [ "$test_count" -eq 0 ]; then
   echo '{"decision": "block", "reason": "No tests were run"}'
@@ -508,10 +516,11 @@ cd $CLAUDE_PROJECT_DIR
 ```bash
 #!/bin/bash
 input=$(cat)
+session_id=$(echo "$input" | jq -r '.session_id')
 command=$(echo "$input" | jq -r '.tool_input.command')
 
 # Track command frequency
-rate_file="/tmp/hook-rate-$$"
+rate_file="/tmp/hook-rate-$session_id"
 current_minute=$(date +%Y%m%d%H%M)
 
 if [ -f "$rate_file" ]; then
@@ -923,7 +932,7 @@ Display text shown in the UI while the hook is executing. Helps users understand
 
 Decides what a failure of the hook does (CC 2.1.295 for command and HTTP hooks; CC 2.1.328 for `mcp_tool` hooks, where a hook whose MCP call fails then blocks the action). A failure is a hook that could not start (a missing script or plugin directory), timed out, exited with a code other than 0 or 2, or printed JSON that is invalid or fails validation. The CC 2.1.296 binary reports an HTTP hook's non-2xx response as the same kind of non-blocking error, so `"block"` turns it into a block too.
 
-- `"continue"` (default): the failure is reported and the action goes ahead. This is how hooks behaved before CC 2.1.295, so a guard hook fails open. Exception since CC 2.1.353: an `mcp_tool` hook with no `onFailure` blocks the action it guards in some cases when its server's connection or session is lost. Changelog (2.1.353): "set `\"onFailure\": \"continue\"` on the hook to let the action go ahead". Write `"onFailure": "continue"` explicitly on an `mcp_tool` hook whose action should proceed after a disconnect.
+- `"continue"` (default): the failure is reported and the action goes ahead. This is how hooks behaved before CC 2.1.295, so a guard hook fails open. `mcp_tool` hooks whose server restarts or whose connection keeps dropping are retried since CC 2.1.354, so the hook may run twice: call an MCP tool that is safe to repeat. A guard needs `"onFailure": "block"` to block when the retry fails or the hook gives no answer. In CC 2.1.353 only, such a hook with no `onFailure` blocked the action in some cases; `"onFailure": "continue"` avoids that there.
 - `"block"`: the failure counts as exit code 2, so the action the event guards is blocked: a tool call, a permission request, or a prompt. Per the official hooks docs, on PermissionRequest `"block"` denies the request.
 - Ignored for async (background) command hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle.
 
@@ -1038,7 +1047,7 @@ PostToolUse specifically supports additional fields for replacing tool output. T
 }
 ```
 
-This allows hooks to replace what Claude sees as the tool response before processing. `updatedToolOutput` (CC 2.1.121) works for any tool; the older `updatedMCPToolOutput` applies to MCP tools only. Before CC 2.1.296, PostToolUse hooks in managed settings did not apply `updatedMCPToolOutput` in some sessions. A PostToolUse hook cannot replace the `AskUserQuestion` answer or the `ExitPlanMode` plan in Cowork cloud sessions (CC 2.1.321), nor, from the user's own settings, the `ExitPlanMode` plan in cloud scheduled tasks (CC 2.1.323). Since CC 2.1.334, when a managed PostToolUse hook's rewrite does not fit what the tool can use, Claude gets an error that says so; return the tool's own output shape to keep the rewrite. See `event-schemas.md` for the authoritative per-event schemas.
+This allows hooks to replace what Claude sees as the tool response before processing. `updatedToolOutput` (CC 2.1.121) works for any tool; the older `updatedMCPToolOutput` applies to MCP tools only. Before CC 2.1.296, PostToolUse hooks in managed settings did not apply `updatedMCPToolOutput` in some sessions. A PostToolUse hook cannot replace the `AskUserQuestion` answer or the `ExitPlanMode` plan in Cowork cloud sessions (CC 2.1.321), nor, from the user's own settings, the `ExitPlanMode` plan in cloud scheduled tasks (CC 2.1.323). Since CC 2.1.334, when a managed PostToolUse hook's rewrite does not fit what the tool can use, Claude gets an error that says so; return the tool's own output shape to keep the rewrite. Since CC 2.1.354, a failed tool call stays an error when a managed PostToolUse hook rewrites its output, so the hook cannot turn it into a success. See `event-schemas.md` for the authoritative per-event schemas.
 
 ### PostToolUseFailure Decision Control
 

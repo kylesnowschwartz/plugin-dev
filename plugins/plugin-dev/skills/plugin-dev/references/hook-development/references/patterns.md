@@ -259,8 +259,8 @@ Combine multiple patterns for comprehensive protection:
       "matcher": "*",
       "hooks": [
         {
-          "type": "prompt",
-          "prompt": "Verify tests run and build succeeded"
+          "type": "agent",
+          "prompt": "The hook input is in $ARGUMENTS. Read the transcript file named by its transcript_path field. If code was modified (Write or Edit tools used), check that tests were run and the build succeeded after the last change. Answer not ok, with the reason 'Tests and build must pass after code changes', if either is missing; otherwise answer ok."
         }
       ]
     }

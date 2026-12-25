@@ -156,7 +156,7 @@ Load other skills into the forked agent's context:
 name: comprehensive-review
 description: Full code review with testing...
 context: fork
-agent: general
+agent: general-purpose
 skills: testing-patterns, security-audit
 ---
 ```
@@ -292,7 +292,10 @@ model: haiku
 
 ### Notes
 
-- Shorthand names (`sonnet`, `opus`, `haiku`) resolve to the current default version of each family. Since CC 2.1.293, `haiku` resolves to Claude Haiku 5.5 (`claude-haiku-5-5`) on the Anthropic API. Pin `claude-haiku-4-5` if a skill depends on Haiku 4.5 behavior
+- Shorthand names (`sonnet`, `opus`, `haiku`) resolve to the current default version of each family. Since CC 2.1.354, `opus` is Claude Opus 5.6 (`claude-opus-5-6`) and `sonnet` is Claude Sonnet 5.6 (`claude-sonnet-5-6`) on most plans and providers; exceptions are in `../../agent-development/overview.md` (field notes, **model**)
+- On Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry, a skill's shorthand name uses the session's version of that family (CC 2.1.354). When `availableModels` or the organization allows only an older version of the family, `opus` and `sonnet` resolve to the newest permitted version; before CC 2.1.354 the skill used the session's model instead
+- The override lasts for the turn that runs the skill. Before CC 2.1.354, a session could stay on the skill's model after it was moved to the background or continued with `--continue` or `--resume`
+- Since CC 2.1.293, `haiku` resolves to Claude Haiku 5.5 (`claude-haiku-5-5`) on the Anthropic API. Pin `claude-haiku-4-5` if a skill depends on Haiku 4.5 behavior
 - The `model` field is shared with commands (same syntax and behavior)
 - When `context: fork` is set, the model applies to the forked subagent
 - **The model stays with the skill (CC 2.1.330).** When Claude runs a skill that sets `model`, other than a `context: fork` skill, subagents, forks, compaction, and `/recap` stay on the session's model. Before CC 2.1.330 they could pick up the skill's model. Per the official skills docs, the session keeps its model when Claude runs the skill

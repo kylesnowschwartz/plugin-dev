@@ -169,7 +169,11 @@ cd /current/path && git status
 - Shorthand: `sonnet`, `opus`, `haiku`
 - Full model ID: Format is `claude-<family>-<version>-<date>` (e.g., `claude-sonnet-4-5-20250929`)
 
-Both formats are accepted. Shorthand names use the current default version of each model family.
+Both formats are accepted. Shorthand names use the current default version of each model family. Since CC 2.1.354, `opus` is Claude Opus 5.6 and `sonnet` is Claude Sonnet 5.6 on most plans and providers.
+
+**Shorthand names on third-party providers (CC 2.1.354):** on Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry, a command's `opus`, `sonnet`, or `haiku` uses the session's version of that family. When `availableModels` or the organization allows only an older version, `opus` and `sonnet` resolve to the newest permitted version; before CC 2.1.354 the command used the session's model instead.
+
+**One turn only:** the override lasts for the turn that runs the command. Before CC 2.1.354, a session could stay on the command's model after it was moved to the background or continued with `--continue` or `--resume`.
 
 > **Note:** Anthropic releases new model versions periodically. For current model IDs, consult [Claude Models Overview](https://platform.claude.com/docs/en/about-claude/models/overview). Prefer shorthand names unless you need a specific version.
 
@@ -296,7 +300,7 @@ argument-hint: [source-branch] [target-branch] [commit-message]
 description: Fix issue by number
 argument-hint: [issue-number]
 ---
-Fix issue #$1...
+Fix issue #$0...
 ```
 
 **Multi-argument:**
@@ -307,7 +311,7 @@ description: Deploy to environment
 argument-hint: [app-name] [environment] [version]
 ---
 
-Deploy $1 to $2 using version $3...
+Deploy $0 to $1 using version $2...
 ```
 
 **With options:**
@@ -318,7 +322,7 @@ description: Run tests with options
 argument-hint: [test-pattern] [options]
 ---
 
-Run tests matching $1 with options: $2
+Run tests matching $0 with options: $1
 ```
 
 ### disallowed-tools
@@ -475,13 +479,13 @@ allowed-tools: Bash(kubectl *), Bash(helm *), Read
 model: sonnet
 ---
 
-Deploy $1 to $2 environment using version $3
+Deploy $0 to $1 environment using version $2
 
 Pre-deployment checks:
 
-- Verify $2 configuration
+- Verify $1 configuration
 - Check cluster status: `kubectl cluster-info`
-- Validate version $3 exists
+- Validate version $2 exists
 
 Proceed with deployment following deployment runbook.
 ```
@@ -503,9 +507,9 @@ MANUAL APPROVAL REQUIRED
 This command requires human judgment and cannot be automated.
 -->
 
-Review deployment $1 for production approval:
+Review deployment $0 for production approval:
 
-Deployment details: `gh api /deployments/$1`
+Deployment details: `gh api /deployments/$0`
 
 Verify:
 

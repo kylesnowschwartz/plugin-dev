@@ -664,7 +664,7 @@ The `maxEffortLevel` setting caps the effort level (thinking budget) across all 
 }
 ```
 
-**Values:** Standard effort levels (`low`, `medium`, `high`, `xhigh`).
+**Values:** Standard effort levels (`low`, `medium`, `high`, `xhigh`, `max`).
 
 **Behavior:**
 
@@ -690,7 +690,7 @@ Two new settings control how time is displayed in Claude Code:
 
 ```json
 {
-  "timeFormat": "24h",
+  "timeFormat": "24-hour",
   "timeZone": "America/New_York"
 }
 ```
@@ -698,10 +698,12 @@ Two new settings control how time is displayed in Claude Code:
 **`timeFormat` values:**
 
 - `"auto"` — Automatic detection based on locale
-- `"12h"` — 12-hour format with AM/PM
-- `"24h"` — 24-hour format
-- `"24h-utc"` — 24-hour format in UTC
+- `"12-hour"` — 12-hour format with AM/PM
+- `"24-hour"` — 24-hour format
+- `"24-hour-utc"` — 24-hour format in UTC
 - Custom `strftime` format string — e.g., `"%Y-%m-%d %H:%M:%S"`
+
+Any other value without a `%` is read as `"auto"`.
 
 **`timeZone` values:**
 

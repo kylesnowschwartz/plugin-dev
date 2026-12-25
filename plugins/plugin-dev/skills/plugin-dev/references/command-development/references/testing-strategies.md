@@ -160,7 +160,7 @@ tail -f ~/.claude/debug-logs/latest
 
 **What to test:**
 
-- Positional arguments work ($1, $2, etc.)
+- Positional arguments work ($0, $1, etc.)
 - $ARGUMENTS captures all arguments
 - Missing arguments handled gracefully
 - Invalid arguments detected
@@ -170,8 +170,8 @@ tail -f ~/.claude/debug-logs/latest
 | Test Case     | Command                  | Expected Result                              |
 | ------------- | ------------------------ | -------------------------------------------- |
 | No args       | `/cmd`                   | Graceful handling or useful message          |
-| One arg       | `/cmd arg1`              | $1 substituted correctly                     |
-| Two args      | `/cmd arg1 arg2`         | $1 and $2 substituted                        |
+| One arg       | `/cmd arg1`              | $0 substituted correctly                     |
+| Two args      | `/cmd arg1 arg2`         | $0 and $1 substituted                        |
 | Extra args    | `/cmd a b c d`           | All captured or extras ignored appropriately |
 | Special chars | `/cmd "arg with spaces"` | Quotes handled correctly                     |
 | Empty arg     | `/cmd ""`                | Empty string handled                         |
@@ -681,11 +681,11 @@ claude --debug
 
 ```bash
 # Verify syntax
-grep '\$1' .claude/commands/my-command.md
+grep '\$0' .claude/commands/my-command.md
 grep '\$ARGUMENTS' .claude/commands/my-command.md
 
 # Test with simple command first
-echo "Test: \$1 and \$2" > .claude/commands/test-args.md
+echo "Test: \$0 and \$1" > .claude/commands/test-args.md
 ```
 
 #### Issue: Bash commands not executing

@@ -38,12 +38,13 @@ description: This skill should be used when the user asks to "create a migration
 
 ## Read-Only Skill
 
-Restrict to read-only tools for safe exploration:
+Remove the file-writing and shell tools for safe exploration. `allowed-tools` only pre-approves the listed tools; `disallowed-tools` does the restricting:
 
 ```yaml
 ---
 name: codebase-analyzer
 description: This skill should be used when the user asks to "analyze codebase", "find patterns", "code quality report", "architecture overview", "dependency analysis", or needs guidance on understanding existing code structure.
+disallowed-tools: Write, Edit, NotebookEdit, Bash
 allowed-tools: Read, Grep, Glob, Task
 ---
 ```

@@ -269,11 +269,11 @@ description: Forgiving command
 
 # User Input Handling
 
-Argument: "$1"
+Argument: "$0"
 
 <!-- Check for common typos -->
 
-if [ "$1" = "hlep" ] || [ "$1" = "hepl" ]; then
+if [ "$0" = "hlep" ] || [ "$0" = "hepl" ]; then
 Did you mean: help?
 
 Showing help instead...
@@ -284,8 +284,8 @@ fi
 
 <!-- Suggest similar commands if not found -->
 
-if [ "$1" != "valid-option1" ] && [ "$1" != "valid-option2" ]; then
-❌ Unknown option: $1
+if [ "$0" != "valid-option1" ] && [ "$0" != "valid-option2" ]; then
+❌ Unknown option: $0
 
 Did you mean:
 
@@ -506,7 +506,7 @@ description: Command with deprecation warnings
 
 # Deprecation Check
 
-if [ "$1" = "--old-flag" ]; then
+if [ "$0" = "--old-flag" ]; then
 ⚠️ DEPRECATION WARNING
 
 The --old-flag option is deprecated as of v2.0.0

@@ -301,11 +301,7 @@ A single language can have multiple extensions:
 
 ### Startup
 
-LSP servers start automatically when:
-
-1. Claude Code session begins
-2. Plugin with LSP server is enabled
-3. User opens a file matching configured extensions
+A language server starts the first time Claude edits a file with one of the plugin's extensions, while the plugin is enabled. It does not start with the session.
 
 ### Communication
 

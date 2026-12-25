@@ -264,10 +264,9 @@ Control which agent types can be spawned:
 
 When multiple rules match:
 
-1. **deny** rules always take precedence over **allow** rules
-2. More specific rules take precedence over general ones
-3. Explicit rules override `permissionMode` settings
-4. A `"!"`-prefixed deny or ask rule is confined to its own settings source (CC 2.1.269)
+1. Rules are checked in order: **deny**, then **ask**, then **allow**. The first match decides, and a more specific rule does not change the order, so a specific allow cannot override a broad ask or deny
+2. Explicit rules override `permissionMode` settings
+3. A `"!"`-prefixed deny or ask rule is confined to its own settings source (CC 2.1.269)
 
 **Auto-mode denials name the blocking rule (CC 2.1.268).** When `permissionMode: auto` refuses an operation, the message identifies which rule blocked it, so a plugin author can tell a policy denial from a security-monitor denial.
 

@@ -93,7 +93,7 @@ Only `name` and `description` are required. Every optional field below is docume
 | `user-invocable` | No | `false` hides from the `/` menu (still auto-discoverable + Skill-tool callable) |
 | `disable-model-invocation` | No | `true` blocks programmatic Skill-tool invocation (user-only) |
 | `model` | No | Override model: `sonnet`, `opus`, `haiku`, `inherit` (default), or full ID |
-| `hooks` | No | Scoped hooks, active only while loaded — all 35 events register, but a skill's lifetime means `PreToolUse`, `PostToolUse`, and `Stop` are the ones that fire |
+| `hooks` | No | Scoped hooks, active only while loaded — all 35 events register, but a skill's lifetime means `PreToolUse`, `PostToolUse`, and `Stop` are the ones that fire, plus the skill's own `UserPromptSubmit` on prompts after the invoking one (CC 2.1.299) |
 | `paths` | No | Glob patterns; skill loads only when working on matching files |
 | `argument-hint` | No | Autocomplete hint text in the `/` menu (cosmetic) |
 
@@ -126,7 +126,7 @@ Skill descriptions share a character budget that scales at 1% of the active mode
 
 ## Dynamic Content
 
-Skills support `$ARGUMENTS`/`$1` variable substitution, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` paths, and inline command injection via `` [BANG]`command` `` blocks. Organizations can disable inline shell execution. `$N` is one digit since CC 2.1.347 (use `$ARGUMENTS[10]` for later arguments). For the full substitution list, the literal-`$` escape (CC 2.1.163), `disableSkillShellExecution` (CC 2.1.91; user settings win over the project's `.claude/settings.json` since CC 2.1.353), and headless `claude -p` behavior (CC 2.1.346, CC 2.1.348), see `references/skill-loading-and-runtime.md`.
+Skills support `$ARGUMENTS`/`$0` variable substitution, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` paths, and inline command injection via `` [BANG]`command` `` blocks. Organizations can disable inline shell execution. `$N` is one digit since CC 2.1.347 (use `$ARGUMENTS[10]` for later arguments). For the full substitution list, the literal-`$` escape (CC 2.1.163), `disableSkillShellExecution` (CC 2.1.91; user settings win over the project's `.claude/settings.json` since CC 2.1.353), and headless `claude -p` behavior (CC 2.1.346, CC 2.1.348), see `references/skill-loading-and-runtime.md`.
 
 ## Loading, Precedence, and Runtime Behavior
 
