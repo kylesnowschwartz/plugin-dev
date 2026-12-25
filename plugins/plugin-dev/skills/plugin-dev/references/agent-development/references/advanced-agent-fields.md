@@ -154,10 +154,10 @@ All hook events are supported in agent frontmatter. Key behavior difference:
 
 ### Background vs Foreground
 
-- **Background** (default since CC 2.1.198 for the main conversation's subagents): Runs concurrently with the main conversation. All permissions must be pre-approved at spawn time since the user cannot be prompted. Since CC 2.1.302 the desktop app and VS Code always run the main conversation's subagents in the background, as the terminal does, rather than letting Claude choose. A subagent's own Agent calls in `claude -p`, the Agent SDK, the desktop app, and VS Code run in the foreground by default (CC 2.1.302).
+- **Background** (default since CC 2.1.198 for the main conversation's subagents): Runs concurrently with the main conversation. Its permission prompts appear in the main session, where the user can approve them or press Esc. Since CC 2.1.302 the desktop app and VS Code always run the main conversation's subagents in the background, as the terminal does, rather than letting Claude choose. A subagent's own Agent calls in `claude -p`, the Agent SDK, the desktop app, and VS Code run in the foreground by default (CC 2.1.302).
 - **Foreground** (`run_in_background: false` on the Agent tool call): Blocks the main conversation until the agent completes. User can interact if the agent requests permission.
 
-Background agents that encounter an unapproved permission request will fail. Design tool restrictions (`tools`, `permissionMode`) accordingly when agents may run in background.
+In `claude -p`, a call that needs approval is denied unless something approves it. For unattended runs, pre-approve the tools an agent needs and design its `tools` and `permissionMode` accordingly.
 
 **`permissions.denyInsteadOfPrompting` (CC 2.1.319).** With this user setting on, a tool call that would wait on a permission prompt is denied and the turn continues, in terminal sessions, subagents, and teammates. A foreground agent then gets a denial where it would have asked the user. See `permission-modes-rules.md` (Settings That Change Prompting). A `disallowedTools` entry written with a claude.ai connector's terminal name (`mcp__claude_ai_Slack`) applies in Claude Desktop since CC 2.1.319; see `permission-modes-rules.md` (MCP Tool Patterns).
 
@@ -282,7 +282,7 @@ Team leads coordinate work across multiple teammates. Key design considerations:
 - **Tools**: Team leads get `SendMessage` and `Task` (for spawning). They get `TaskCreate`, `TaskUpdate`, and `TaskList` only in a session that has the Task tools, which the model gates (next paragraph); team leads are not exempt. Without them, the team coordinates through messages instead of a shared task list. `TeamCreate` and `TeamDelete` are not offered (see [Removed Team Tools](#removed-team-tools-cc-21178)).
 - **Shutting down teammates (CC 2.1.304)**: before CC 2.1.304, approving a teammate's shutdown request from the main session exited the whole CLI. Since CC 2.1.304 it no longer does.
 
-**Task-tracking tools are model-gated (CC 2.1.268).** `TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`, and `TodoWrite` are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, and Haiku 4.5. On newer models, including Opus 5 and Opus 5.5 (the default Opus model since CC 2.1.280), they are absent unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set. An agent whose `tools` list names them, or whose system prompt instructs it to track work with them, silently loses that capability on a default-model session. Claude Haiku 5.5 is not on the list either: the CC 2.1.296 binary's gating set ends at `claude-haiku-4-5`. Since CC 2.1.293, `haiku` resolves to Haiku 5.5 on the Anthropic API, so a `model: haiku` agent there no longer gets these tools, though it did on Haiku 4.5. Design agents to report progress in their output rather than depending on task-tracking tools being present.
+**Task-tracking tools are model-gated (CC 2.1.268).** `TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`, and `TodoWrite` are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, and Haiku 4.5. On newer models, including Opus 5, Opus 5.5, and Opus 5.6 and Sonnet 5.6 (what `opus` and `sonnet` resolve to on most plans and providers since CC 2.1.354), they are absent unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set. An agent whose `tools` list names them, or whose system prompt instructs it to track work with them, silently loses that capability on a default-model session. Claude Haiku 5.5 is not on the list either: the CC 2.1.296 binary's gating set ends at `claude-haiku-4-5`. Since CC 2.1.293, `haiku` resolves to Haiku 5.5 on the Anthropic API, so a `model: haiku` agent there no longer gets these tools, though it did on Haiku 4.5. The same happens to `model: sonnet` agents since CC 2.1.354 in most Bedrock regions, where `sonnet` was Sonnet 4.5, and on Claude Platform on AWS, where it was Sonnet 4.6. Design agents to report progress in their output rather than depending on task-tracking tools being present.
 
 ### Permission Inheritance
 
@@ -658,7 +658,7 @@ The Agent tool now defaults to `run_in_background: true`. Claude keeps working w
 
 **Per-surface defaults (CC 2.1.302).** The background default covers the main conversation's subagents, which the desktop app and VS Code now always run in the background, as the terminal does. Nested calls differ: a subagent's own Agent calls in `claude -p`, the Agent SDK, the desktop app, and VS Code run in the foreground by default. An agent that spawns helpers should not assume they run concurrently with it on those surfaces.
 
-**Headless limits hold (CC 2.1.304).** In a headless run, `--max-turns`, Stop, and ended input also end the run when a plugin spawns new subagents or re-runs a finished one. Before CC 2.1.304 that kept the run going past those limits. Do not design a plugin's agents to extend a headless run this way; see `../../plugin-structure/references/headless-ci-mode.md` (`--max-turns`).
+**Headless limits hold (CC 2.1.304).** In a headless run, `--max-turns`, Stop, and ended input also end the run when a plugin spawns new subagents or re-runs a finished one. Before CC 2.1.304 that kept the run going past those limits. Do not design a plugin's agents to extend a headless run this way; see `../../plugin-structure/references/headless-ci-mode.md` (`--max-turns`). Before CC 2.1.354, `claude -p` could also exit before a background subagent reported back, or stop background subagents after 10 minutes while a scheduled wakeup kept the run open.
 
 ### Extended Thinking Inheritance (CC 2.1.198)
 
@@ -675,7 +675,7 @@ Subagents deliver their full final report to their caller through one `SubagentH
 - Put everything the caller needs (findings, file paths, status) in the handback report. Text written after it does not reach the caller
 - A system prompt that says "end with a summary" now means "put the summary in the handback"
 - Write the report as data, not directives (see the section above), so the review has no reason to flag or withhold it
-- A `SubagentStop` hook can block a subagent that ends through `SubagentHandback` since CC 2.1.353, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times, and its `last_assistant_message` input holds the handback report. Before CC 2.1.353 such a hook could not block the subagent, and the field held the closing text, not the report. See `../../hook-development/references/event-schemas.md` (SubagentStop)
+- A `SubagentStop` hook can block a subagent that ends through `SubagentHandback` since CC 2.1.353, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times, and its `last_assistant_message` input holds the handback report. Before CC 2.1.353 such a hook could not block the subagent, and the field held the closing text, not the report. This does not cover structured output (reverted in CC 2.1.354): check that with a `PreToolUse` hook on `StructuredOutput`. See `../../hook-development/references/event-schemas.md` (SubagentStop)
 
 ### Non-Fork Subagent Delegation (CC 2.1.235)
 
@@ -709,7 +709,7 @@ When `general-purpose` agents are unavailable (restricted environments, certain 
 
 ### Background Job Agent Behavior (CC 2.1.128)
 
-**MCP limitation:** MCP tools are unavailable in background subagents. If your agent relies on MCP tools (from the plugin's `.mcp.json`), it must run in foreground mode. Design agents that may run in background to use only built-in tools.
+**MCP tools:** a background subagent keeps every MCP tool, subject to its `tools` list and to permission rules.
 
 Claude Code includes built-in background-agent instructions (introduced in CC 2.1.117, reworked in CC 2.1.128 to replace the earlier background-job behavior system prompt). When agents run in background mode, they receive guidance to:
 
@@ -765,6 +765,8 @@ isolation: "remote"
 | `remote` | Remote CCR sandbox | Background | Full isolation |
 
 **Worktree kept for background children (CC 2.1.311):** A subagent's isolated worktree is no longer removed while a background subagent it started is still working in it. Before CC 2.1.311 the worktree of an `isolation: "worktree"` agent could be removed under a still-running background child, so on older versions have the parent wait for its background subagents before it finishes.
+
+**Isolation after a resume (CC 2.1.354):** Before CC 2.1.354, a background subagent with its own worktree could edit the main checkout if it had changed nothing yet and was resumed after a usage limit or its turn limit. Do not rely on `isolation: "worktree"` to protect the main checkout in that case on older versions. Worktrees and branches of finished agents are also no longer sometimes left behind when several agents end at the same time (CC 2.1.354).
 
 ### Worktree Base Reference (CC 2.1.133)
 

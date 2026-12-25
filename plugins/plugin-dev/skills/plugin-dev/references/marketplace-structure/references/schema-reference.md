@@ -19,42 +19,35 @@ Complete field reference for `marketplace.json` and plugin entries.
   "metadata": {
     "description": "string",
     "version": "string",
-    "pluginRoot": "string",
-    "headersHelper": "string or object"
+    "pluginRoot": "string"
   }
 }
 ```
 
-| Field           | Type             | Description                                    |
-| --------------- | ---------------- | ---------------------------------------------- |
-| `description`   | string           | Brief marketplace description (1-200 chars)    |
-| `version`       | string           | Marketplace version (semver X.Y.Z recommended) |
-| `pluginRoot`    | string           | Base path prefixed to bare-name plugin sources |
-| `headersHelper` | string or object | Authentication helper for HTTP requests (CC 2.1.238) |
+| Field         | Type   | Description                                    |
+| ------------- | ------ | ---------------------------------------------- |
+| `description` | string | Brief marketplace description (1-200 chars)    |
+| `version`     | string | Marketplace version (semver X.Y.Z recommended) |
+| `pluginRoot`  | string | Base path prefixed to bare-name plugin sources |
 
-### Marketplace headersHelper (CC 2.1.238)
+### headersHelper (CC 2.1.238)
 
-Plugin marketplaces now support `headersHelper` for minting HTTP headers when accessing private marketplace resources:
+`headersHelper` is a command, written as a string, that prints a JSON object of HTTP headers. It is not a `metadata` field; `claude plugin validate` reports it there as unknown and Claude Code ignores it. It is valid in two places:
+
+- On a plugin entry with an `archive` source, which must also set `"strict": false`
+- On a `url` marketplace source in settings, such as an `extraKnownMarketplaces` entry
 
 ```json
 {
-  "metadata": {
-    "headersHelper": {
-      "command": "/path/to/auth-helper",
-      "env": {
-        "TOKEN_SERVICE": "https://auth.company.com"
-      }
-    }
-  }
+  "name": "my-plugin",
+  "strict": false,
+  "source": {
+    "source": "archive",
+    "url": "https://registry.example.com/my-plugin.zip"
+  },
+  "headersHelper": "/opt/bin/mint-token.sh"
 }
 ```
-
-**Behavior:**
-
-- Executes the helper command to generate authorization headers
-- Headers are included in HTTP requests to the marketplace
-- Enables dynamic authentication for private or enterprise marketplaces
-- Similar to MCP `headersHelper` but applied at the marketplace level
 
 **Use cases:**
 
@@ -67,7 +60,6 @@ Plugin marketplaces now support `headersHelper` for minting HTTP headers when ac
 
 - Helper commands run with user permissions
 - Ensure helper sources are from trusted marketplace definitions
-- Credentials are minted fresh per-request for security
 
 **Secret redaction fixes (CC 2.1.268, 2.1.269):**
 
@@ -219,21 +211,7 @@ For GitLab, Bitbucket, or self-hosted git repositories:
 
 **A commit SHA in `ref` (CC 2.1.325).** `ref` accepts the full ID of any commit on a branch or tag. Clients older than that cannot clone such a pin, so a marketplace pinned this way stops loading for them. The official marketplace reference gives v2.1.324 as the minimum, but 2.1.324 has no release notes; treat CC 2.1.325 as the safe floor. To pin a commit while supporting older clients, keep a branch or tag in `ref` and put the commit in `sha`.
 
-### Host Pattern (Object)
-
-Match plugins by URL pattern for internal registries:
-
-```json
-{
-  "source": {
-    "hostPattern": "https://git.company.com/*"
-  }
-}
-```
-
-| Field         | Type   | Required | Description                    |
-| ------------- | ------ | -------- | ------------------------------ |
-| `hostPattern` | string | Yes      | URL pattern with `*` wildcards |
+`hostPattern` is not a plugin source. It is a regular expression used in the managed settings `strictKnownMarketplaces` and `blockedMarketplaces`, for example `{ "source": "hostPattern", "hostPattern": "^git\\.example\\.com$" }`.
 
 ### Command Source (Object) (CC 2.1.229)
 
@@ -242,6 +220,7 @@ Execute a local command that outputs a plugin directory path:
 ```json
 {
   "source": {
+    "source": "command",
     "command": "/path/to/plugin-fetcher --version latest"
   }
 }
@@ -249,7 +228,9 @@ Execute a local command that outputs a plugin directory path:
 
 | Field     | Type   | Required | Description                                           |
 | --------- | ------ | -------- | ----------------------------------------------------- |
+| `source`  | string | Yes      | Must be `"command"`                                   |
 | `command` | string | Yes      | Platform-shell command that emits a plugin directory path |
+| `timeout` | number | No       | Time limit in seconds (default 60)                    |
 
 **Behavior:**
 
@@ -271,6 +252,7 @@ Execute a local command that outputs a plugin directory path:
 {
   "name": "internal-tools",
   "source": {
+    "source": "command",
     "command": "corporate-plugin-fetch --plugin internal-tools --env production"
   },
   "description": "Tools fetched from internal registry"
@@ -378,7 +360,7 @@ Advanced plugin entry with all optional fields:
 
 ### Source Validation
 
-- Relative paths: Must start with `./` or `../`
+- Relative paths: Must start with `./` and must not contain `..`
 - GitHub sources: `repo` must be `owner/repo` format
 - URL sources: Must be valid git URL
 

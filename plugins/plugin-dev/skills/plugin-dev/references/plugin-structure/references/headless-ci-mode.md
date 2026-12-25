@@ -16,13 +16,13 @@ claude -p "Analyze this codebase for security issues" --allowedTools "Read,Grep,
 - **MCP servers:** Start and connect as usual. Tools are available once a server has connected. `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` (CC 2.1.274) bounds how long the first turn waits for connecting servers (`0` = don't wait). A server that is still connecting after that joins on a later turn, so keep plugin server startup fast or raise the wait in CI.
 - **CLAUDE.md:** Project and user memory files load normally.
 - **Agents:** Can be spawned via Task tool during execution.
+- **Skills and custom commands (user-invoked):** Start the prompt with `/skill-name`, such as `claude -p "/my-plugin:review"`. Some built-in commands run headless too, including `claude -p "/reload-plugins"` (CC 2.1.260).
 - **Skills (automatic use):** Any skill whose description matches the task can be used automatically, whatever `user-invocable` is set to. The description is always in context; the skill body loads only when the skill is invoked.
 
 ### What Does NOT Work in Headless Mode
 
-- **Skill slash commands:** `/skill-name` invocation requires an interactive session. Skills cannot be invoked via slash commands in `-p` mode. This is scoped to skills — some built-in slash commands do run headless, including `claude -p "/reload-plugins"` (CC 2.1.260).
+- **Built-in commands that need the terminal interface:** Commands such as `/login` do not run in `-p` mode.
 - **Interactive prompts:** `AskUserQuestion` tool is not available — there's no user to answer.
-- **Skill tool (manual):** Users can't type `/` to invoke skills. Instead, describe the task and let Claude use the skill content if loaded.
 
 ### Internal Errors Exit Non-Zero (CC 2.1.277)
 
@@ -36,15 +36,15 @@ With text or JSON output, `claude -p` exits with status 1, not 0, when a skill o
 
 In `claude -p` and piped runs, a skill's or command's `[BANG]` shell lines that use piped arguments, beyond one plain word, are left for Claude to run instead of running as the skill or command loads. Changelog (2.1.348): "pass arguments you trust in the prompt instead". A skill used in CI should not depend on such a line having run at load.
 
-### Workaround for Skills
+### Invoking Skills and Commands
 
-Instead of invoking `/review` in headless mode, describe the task:
+Start the prompt with the skill or command name, or describe the task:
 
 ```bash
-# Won't work:
-claude -p "/review"
+# Invoke a plugin skill or command by name
+claude -p "/my-plugin:review"
 
-# Works — describe what you want:
+# Or describe the task and let Claude pick the skill
 claude -p "Review the codebase for code quality issues"
 ```
 
@@ -90,6 +90,8 @@ Each tool call counts as one turn. Without this limit, Claude may iterate indefi
 
 **Subagents do not extend a run (CC 2.1.304).** `--max-turns`, Stop, and ended input also end a run whose plugin spawns new subagents or re-runs a finished one. Before CC 2.1.304, a plugin could keep a headless run going past those limits that way. A plugin that relied on it to finish work in headless mode now stops at the limit; split the work into separate runs or raise `--max-turns`.
 
+**Waiting for background subagents (CC 2.1.354).** Before CC 2.1.354, `claude -p` could exit before a background subagent reported back, when the subagent's Monitor or background command ended or it got a message just as it finished. It could also stop background subagents and workflows after 10 minutes while a scheduled wakeup still kept the run open. CI jobs that need a plugin's background subagent results should use CC 2.1.354 or later.
+
 ## Structured Output
 
 ### JSON Output
@@ -121,6 +123,8 @@ claude -p "Extract function signatures from auth.py" \
 ```
 
 **Plugin design tip:** If your plugin provides analysis workflows, document example JSON schemas users can use for structured CI output.
+
+**Structured output fixes (CC 2.1.354).** Before CC 2.1.354, `--json-schema` returned no structured output when `--agent` named an agent with a `tools` list, which is a common setup for plugin agents in CI. In CC 2.1.353, a run also reported success when the content filter stopped the reply. Since CC 2.1.354 it does not; workflow agents with a schema had the same fault.
 
 ## System Prompt Interaction
 

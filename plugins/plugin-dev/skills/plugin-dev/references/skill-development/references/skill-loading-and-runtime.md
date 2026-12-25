@@ -263,7 +263,7 @@ Arguments passed: $ARGUMENTS
 
 - `$ARGUMENTS` - Arguments passed when skill is invoked (e.g., `/skill-name arg1 arg2`)
 - `$ARGUMENTS[0]`, `$ARGUMENTS[1]` - Individual positional arguments (0-indexed)
-- `$1`, `$2`, `$3` - 1-indexed shorthand for positional arguments. Since CC 2.1.347 `$N` is one digit, so `$10` is `$1` followed by `0`; use `$ARGUMENTS[10]` for later ones. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change keeps prices such as `$20` from being overwritten by arguments
+- `$0`, `$1`, `$2` - Shorthand for `$ARGUMENTS[N]`, also 0-indexed: `$0` is the first argument. Since CC 2.1.347 `$N` is one digit, so `$9` is the tenth argument and `$10` is `$1` followed by `0`; use `$ARGUMENTS[10]` for the eleventh argument and so on. A `$N` written after one or two capital letters, such as `ID$1`, stays as written; use `$ARGUMENTS[1]` there. The change keeps prices such as `$20` from being overwritten by arguments
 - `${CLAUDE_SESSION_ID}` - Current session identifier
 - `${CLAUDE_PLUGIN_ROOT}` - Plugin directory path
 
@@ -273,7 +273,7 @@ Arguments passed: $ARGUMENTS
 The regex pattern is \$1 for the first capture group.
 ```
 
-This outputs `$1` literally instead of substituting the first argument.
+This outputs `$1` literally instead of substituting the second argument.
 
 **Argument-name cap (CC 2.1.301):** Only the first 64 argument names, each up to 64 characters, are filled in. Placeholders for extra or longer names are left unsubstituted. Before CC 2.1.301, a skill or command with very many or very long argument names could stall for seconds when invoked.
 

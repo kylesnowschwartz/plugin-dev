@@ -300,17 +300,13 @@ Validate MCP configuration:
 
 ## Performance Considerations
 
-### Lazy Loading
+### Connection Timing
 
-MCP servers connect on-demand:
-
-- Not all servers connect at startup
-- First tool use triggers connection
-- Connection pooling managed automatically
+Claude Code connects the MCP servers of enabled plugins at session startup. The exception is a remote server with a cached tool list, which connects on first use. That cache is off by default unless a rollout enables it.
 
 ### Always Load (CC 2.1.121)
 
-Use `alwaysLoad: true` to bypass lazy loading and tool-search deferral:
+Use `alwaysLoad: true` to bypass tool-search deferral:
 
 ```json
 {
@@ -545,7 +541,7 @@ Manage OAuth authentication for MCP servers directly from the CLI:
 claude mcp login github
 ```
 
-Initiates the OAuth flow for the specified MCP server. Opens browser for authentication and stores credentials.
+Initiates the OAuth flow for the specified MCP server. Opens browser for authentication and stores credentials. Before CC 2.1.354, running it without a terminal, such as in CI or over `ssh` without `-t`, signed the user out of the server.
 
 **Logout:**
 

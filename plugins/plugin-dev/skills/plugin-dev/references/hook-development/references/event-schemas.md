@@ -59,7 +59,7 @@ All fields are optional. Omitted fields use defaults.
 | 2     | Blocking error. stderr content fed to Claude or user     |
 | Other | Non-blocking error. Shown in verbose/debug mode only     |
 
-**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. Without the setting a failure lets the action through, with one exception since CC 2.1.353: an `mcp_tool` hook whose server's connection or session is lost blocks the guarded action in some cases; set `"onFailure": "continue"` to let it go ahead. See `advanced.md` (onFailure).
+**`onFailure: "block"` (CC 2.1.295; `mcp_tool` hooks CC 2.1.328):** on a command, HTTP, or `mcp_tool` hook, this setting makes an "Other" exit code, a timeout, a failure to start, or invalid JSON output count as exit code 2, so the guarded action is blocked. It is ignored for async hooks and on Stop, SubagentStop, TaskCompleted, and TeammateIdle. Without the setting a failure lets the action through. Since CC 2.1.354 an `mcp_tool` hook whose server restarts or whose connection keeps dropping is retried and may run twice, so its MCP tool should be safe to repeat. In CC 2.1.353 only, such a hook blocked the action in some cases without the setting; `"onFailure": "continue"` avoids that there. See `advanced.md` (onFailure).
 
 **SessionStart/Setup/SubagentStart stderr fix (CC 2.1.199):** These hooks now properly show stderr in the transcript when exiting with code 2. Previously, stderr was silently hidden for these specific hooks, making debugging difficult. Error messages now appear correctly in the transcript.
 
@@ -118,6 +118,8 @@ Note: `permission_mode` is not present on SessionStart. After a subagent compact
 **Fixes for SessionStart authors (CC 2.1.295-2.1.296):** an async SessionStart hook's unchanged context is no longer added to the conversation again on every resume (CC 2.1.295). In headless sessions, a late-loading plugin's SessionStart output no longer reaches the new conversation after `/clear`, and a plugin loaded after the session started no longer has its SessionStart hooks skipped because a different plugin with the same name, or another spelling of it, already ran (CC 2.1.296). A prompt sent while SessionStart hooks were still running no longer vanishes when `←` moves the session to the background (CC 2.1.296).
 
 **Plugins that finish loading late (CC 2.1.334).** In terminal and background sessions, a plugin's SessionStart hook now runs when the plugin finishes loading after the session started; before CC 2.1.334 it was skipped. A mod hooked on that event can now hear it twice in one session, so make SessionStart handling idempotent: check whether the work is already done (a marker in `${CLAUDE_PLUGIN_DATA}`, or context already added) before doing it again.
+
+**Read-only config folder (CC 2.1.354):** SessionStart, Setup, CwdChanged, and FileChanged hooks run when the config folder is read-only, as in some containers and CI images. Before CC 2.1.354 they were skipped there.
 
 **Matchers:** `startup`, `resume`, `clear`, `compact`, `fork`
 **Hook types:** Command, MCP tool — HTTP hooks are skipped for this event, and prompt and agent hooks have no conversation context to run in. An `mcp_tool` hook here runs only when MCP servers are already available: at launch, including `--continue` and `--resume`, they are not, and the hook is skipped with `no MCP client context`; on `source` `clear` or `compact` they are, and it runs.
@@ -222,6 +224,8 @@ Keep SessionEnd cleanup short. A hook that needs more than a second or two of wo
 Exit code 0 returns `additionalContext` to Claude. Exit code 2 shows stderr to the user only and does not block.
 
 **Use cases:** Install project dependencies on `--init`, refresh generated artifacts or caches on `--maintenance`, report repository state into the session.
+
+**Read-only config folder (CC 2.1.354):** these hooks run when the config folder is read-only; before CC 2.1.354 they were skipped (see SessionStart).
 
 **Matchers:** `init`, `maintenance` (matches on `trigger`)
 **Hook types:** Command, MCP tool — HTTP hooks are skipped for this event, and prompt and agent hooks have no conversation context to run in. An `mcp_tool` hook is accepted in config but never runs here: Setup fires before MCP servers are available, so it is always skipped with `no MCP client context`.
@@ -627,6 +631,8 @@ The field list comes from the official hooks reference; it does not enumerate th
 
 **Rewrites the tool cannot use (CC 2.1.334).** When a managed `PostToolUse` hook's rewrite does not fit what the tool can use, Claude gets an error that says so instead of the rewrite. Return the tool's own output shape to keep the rewrite applied.
 
+**Failed calls stay failed (CC 2.1.354).** When a managed `PostToolUse` hook rewrites the output of a failed tool call through `updatedToolOutput` or `updatedMCPToolOutput`, the call stays an error, so the hook cannot turn it into a success. The changelog names managed hooks only.
+
 **Results that cannot be replaced (CC 2.1.321-2.1.323).** In Cowork cloud sessions, a PostToolUse hook can no longer replace the answer to `AskUserQuestion` or the plan in `ExitPlanMode`'s result; Claude reads the originals (CC 2.1.321). In cloud scheduled tasks, a PostToolUse hook from the user's own settings can no longer replace the plan in `ExitPlanMode`'s result (CC 2.1.323). A hook that rewrites those results elsewhere should not assume the rewrite applies in these environments.
 
 **Continue on block (CC 2.1.139):** PostToolUse hooks support a `continueOnBlock` option on the hook entry. When set and the hook returns `decision: "block"`, the rejection reason is fed back to Claude as context instead of stopping execution entirely. This lets the hook provide corrective feedback while letting Claude continue working.
@@ -970,6 +976,8 @@ Same semantics as Stop: blocking causes the subagent to continue working with `r
 
 **Subagents that report through `SubagentHandback` (CC 2.1.353):** A SubagentStop hook can block a subagent that ends by handing its report back through the `SubagentHandback` tool, up to `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` times (the Stop block cap). For such a subagent, `last_assistant_message` now holds the handback report. Before CC 2.1.353 the hook could not block it, and `last_assistant_message` held the subagent's closing text, not the delivered report; the official hooks page still describes that older behavior. A hook that checks the delivered result can read it from `last_assistant_message` on CC 2.1.353 and later.
 
+**Structured output is excluded (CC 2.1.354):** A SubagentStop hook cannot block a subagent's structured output or read it in `last_assistant_message`. CC 2.1.353 allowed both, and CC 2.1.354 reverted it. To check structured output, use a PreToolUse hook with the matcher `StructuredOutput`.
+
 **Empty agent type (CC 2.1.275):** A SubagentStop hook with a specific `matcher` fires only for subagents whose `agent_type` matches it. Before CC 2.1.275, such a hook also fired for every stopping subagent whose agent type was empty. To handle those subagents, register the hook with no matcher (or `*`) and branch on `agent_type` in the script.
 
 **Matchers:** Agent type names (same as SubagentStart)
@@ -1205,6 +1213,8 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 
 **Use case:** Reactive environment management with tools like direnv — reload env vars, activate project-specific toolchains, or run setup scripts on directory change.
 
+**Read-only config folder (CC 2.1.354):** these hooks run when the config folder is read-only; before CC 2.1.354 they were skipped (see SessionStart).
+
 **Matchers:** Not supported (fires on every directory change).
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.
 
@@ -1237,6 +1247,8 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 **File modification budget-exceeded reminder (CC 2.1.124):** When a user or linter changes a file but the diff is omitted because other modified files exceeded the snippet budget, Claude receives a system reminder directing it to read the file if current content is needed. Hooks processing FileChanged events should be aware that detailed diff content may not always be available in Claude's context.
 
 **Use case:** Reloading environment variables when config files change, triggering rebuilds on config modifications.
+
+**Read-only config folder (CC 2.1.354):** these hooks run when the config folder is read-only; before CC 2.1.354 they were skipped (see SessionStart).
 
 **Matchers:** Pipe-separated basenames (filenames without directory paths), e.g. `".envrc|.env"`.
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.
@@ -1279,6 +1291,8 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 > **worktree.baseRef setting (CC 2.1.133):** The `worktree.baseRef` setting controls the base reference for new worktrees. Options are `fresh` (default, branch from `origin/<default-branch>`) and `head` (branch from current local HEAD). Hooks processing WorktreeCreate events can check this setting to understand the worktree's origin point.
 
 **Plugin hooks and `--worktree` (CC 2.1.300).** Plugin WorktreeCreate and WorktreeRemove hooks run when Claude Code starts with `--worktree`; before CC 2.1.300 they did not. They still do not run under `--tmux`. Since CC 2.1.301, quitting asks before removing a worktree made by a WorktreeCreate hook when it may hold unpushed commits; before that it was removed without asking.
+
+**Folders kept after a failed Remote Control start (CC 2.1.354).** When a Remote Control start fails, a returning session's worktree, including a folder from a WorktreeCreate hook, is no longer deleted. The hook can therefore meet a folder left from an earlier start, so handle an existing folder. If the hook then fails, back up and remove the folder.
 
 **Matchers:** Not supported.
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched outside the conversation loop, so prompt and agent hooks cannot run on it.
@@ -1379,11 +1393,15 @@ Use to verify what survived compaction, log compaction results, or send alerts i
   "hook_event_name": "ElicitationResult",
   "mcp_server_name": "string",
   "elicitation_id": "string",
-  "user_response": {
+  "mode": "form|url",
+  "action": "accept|decline|cancel",
+  "content": {
     "field_name": "value"
   }
 }
 ```
+
+`elicitation_id`, `mode`, and `content` are optional.
 
 **Output:**
 
@@ -1467,7 +1485,11 @@ Observability only. No decision control.
   "transcript_path": "string",
   "cwd": "string",
   "hook_event_name": "MessageDisplay",
-  "message_text": "string (current streamed text)"
+  "turn_id": "string (UUID of the current turn)",
+  "message_id": "string (UUID of the assistant message)",
+  "index": "number (position of this delta in the message, from 0)",
+  "final": "boolean (true on the message's last delta)",
+  "delta": "string (the newly completed lines, not the whole text so far)"
 }
 ```
 
@@ -1552,8 +1574,10 @@ Observability only. No decision control.
   "cwd": "string",
   "permission_mode": "string",
   "hook_event_name": "PreModelSwitch",
-  "current_model": "string (current model ID)",
-  "target_model": "string (model being switched to)"
+  "from_model": "string (resolved model ID before the switch)",
+  "to_model": "string (resolved model ID after the switch)",
+  "requested_model": "string or null (what was asked for, such as an alias; null for the default)",
+  "source": "command|picker|sdk"
 }
 ```
 
@@ -1581,7 +1605,7 @@ Observability only. No decision control.
 - Require confirmation before switching to expensive models
 - Inject model-specific context or instructions after switch
 
-**Matchers:** Model names (current or target)
+**Matchers:** Model names, tested against the name derived from `to_model`
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.
 
 ---
@@ -1599,8 +1623,10 @@ Observability only. No decision control.
   "cwd": "string",
   "permission_mode": "string",
   "hook_event_name": "PostModelSwitch",
-  "previous_model": "string (model before switch)",
-  "current_model": "string (new model after switch)"
+  "from_model": "string (resolved model ID before the switch)",
+  "to_model": "string (resolved model ID after the switch)",
+  "requested_model": "string or null (what was asked for, such as an alias; null for the default)",
+  "source": "command|picker|sdk|auto|resume"
 }
 ```
 
@@ -1626,12 +1652,10 @@ Observability only. No decision control.
 
 ## SDK Parity Notes
 
-The CLI supports all 35 events. Neither SDK types all of them, so an event that works in a `hooks.json` may have no type in the SDK you are embedding.
+The CLI supports all 35 events. The TypeScript SDK types all of them and the Python SDK does not, so an event that works in a `hooks.json` may have no type in the Python SDK.
 
 **Python SDK** (`claude-agent-sdk`) types exactly 10, as the `HookEvent` union in `types.py`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, PreCompact, Notification, SubagentStart, PermissionRequest. The other 25 events are untyped there.
 
-**TypeScript SDK** (`@anthropic-ai/claude-agent-sdk`) is closer to parity and additionally types TeammateIdle, TaskCompleted, ConfigChange, Elicitation, and ElicitationResult. Check the package's own type declarations for the current union rather than assuming an event is present.
+**TypeScript SDK** (`@anthropic-ai/claude-agent-sdk`) types all 35 events, as `HOOK_EVENTS` (checked in 0.3.358). An older package version may lack recent events; check its own type declarations.
 
 **`onFailure: "block"` for SDK hook callbacks (CC 2.1.317).** An Agent SDK hook callback that fails (throws, returns nothing, or returns output that fails validation) normally lets the action go ahead. Setting `onFailure: "block"` on the matcher (`on_failure="block"` in Python) makes the failure block the action instead. It needs TypeScript Agent SDK 0.3.317+ or Python Agent SDK 0.2.177+, and hosts can check the initialize response's `hook_on_failure_supported` field. Stop, SubagentStop, TaskCompleted, and TeammateIdle ignore it. `onFailure` on command and HTTP hooks dates from CC 2.1.295; see `advanced.md` (onFailure).
-
-Events known to be CLI-only, typed in neither SDK — a partial list, since the SDKs add events independently of the CLI: WorktreeCreate, WorktreeRemove, PostCompact, InstructionsLoaded, StopFailure, PermissionDenied (CC 2.1.88), MessageDisplay (CC 2.1.152), DirectoryAdded (CC 2.1.219), PreModelSwitch (CC 2.1.251), PostModelSwitch (CC 2.1.251), PostToolBatch (CC 2.1.263), Setup (CC 2.1.263), TaskCreated (CC 2.1.263), UserPromptExpansion (CC 2.1.263).

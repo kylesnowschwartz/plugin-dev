@@ -7,9 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-25
+
+Sync with Claude Code 2.1.354-2.1.358 (2.1.355, 2.1.356, and 2.1.357 are bug fixes only, and 2.1.358 has no plugin-facing item). This release covers 15 Must Update items, 4 of them promoted from May Update by Stage 2, and two of the six remaining May Update items. It also fixes all 29 Stage 2-confirmed Doc Drift Audit claims, one related stale claim, and ships the drift-guard change that was pending under Unreleased. There were no deterministic drift findings, and `docs/claude-code-facts.json` changed only in `claude_code_version`. Most changelog items are not in the official docs yet and rest on the changelog. The vendored mod reference is refreshed to Claude Code 2.1.358.
+
+### Added
+
+- **plugin-structure**: the `sandbox.filesystem.ask` setting, for paths that sandboxed commands cannot open until the user allows them (CC 2.1.354)
+- **plugin-structure / agent-development**: `headless-ci-mode.md` notes on `--json-schema` with a plugin agent that has a `tools` list, and on `claude -p` exiting before background subagents report back (CC 2.1.354)
+- **marketplace-structure / plugin-structure**: plugins installed from npm need npm 7 or later (CC 2.1.354)
+- **hook-development**: SessionStart, Setup, CwdChanged, and FileChanged hooks run when the config folder is read-only; prompt hooks fall back to an older model behind a gateway; a WorktreeCreate hook can meet a folder left by a failed Remote Control start (CC 2.1.354)
+- **agent-development**: a background subagent with its own worktree could edit the main checkout after a resume before CC 2.1.354
+- **mcp-integration**: more reserved server names, and cloud and Remote Control sessions skipping connectors that use one; `claude mcp login` without a terminal no longer signs the user out; Windows project files that link to a network share load once the folder is trusted (CC 2.1.354)
+
 ### Changed
 
+- **hook-development**: `mcp_tool` hooks retry, and may run twice, when their server connection is lost; the CC 2.1.353 blocking default is gone, and guards need `"onFailure": "block"` (CC 2.1.354)
+- **hook-development / agent-development**: SubagentStop hooks cannot block or read structured output; use a PreToolUse hook on `StructuredOutput` (CC 2.1.354)
+- **hook-development**: a managed PostToolUse hook that rewrites a failed tool call's output cannot turn it into a success (CC 2.1.354)
+- **agent-development / skill-development / command-development**: `opus` and `sonnet` resolve to Opus 5.6 and Sonnet 5.6 on most plans and providers, with the exceptions listed (CC 2.1.354)
+- **skill-development / command-development**: a `model` alias uses the session's version of the family on Bedrock, Google Cloud, and Foundry, respects `availableModels`, and lasts one turn (CC 2.1.354)
 - **Drift guard (maintainer tooling, not shipped in the plugin)**: `scripts/extract-cc-facts.sh` reads every fact from the Agent SDK type file and no longer reads the Claude Code binary. The skipped `mcp_tool` hook message and the plugin option prefix are gone from `docs/claude-code-facts.json`, and `scripts/check-doc-drift.sh` drops check N, which compared the docs with those two facts.
+
+### Fixed
+
+- **command-development / skill-development**: positional arguments are 0-indexed, so `$0` is the first argument. Every command example that used `$1` for it is corrected. Missing-argument checks test `$ARGUMENTS`, because a placeholder with no argument stays as literal text
+- **command-development**: `$IF(...)` and `${1:-default}` are not command syntax and are replaced with instructions to Claude; `Skill(name *)` matches one skill with any arguments; the least-used descriptions are dropped first, whatever their scope
+- **marketplace-structure**: `command` sources need `"source": "command"`; `hostPattern` is a managed-settings matcher, not a plugin source; `headersHelper` is not a `metadata` field; relative sources must not contain `..`
+- **plugin-structure**: plugin renames use a top-level `renames` map, not `previousNames`; `claude plugin install` takes no zip URL, `--sha256`, or bare npm or pip name; `sandbox.credentials` is an object and `sandbox.network.strictAllowlist` a boolean; external plugins are enabled with `enabledPlugins`; `claude plugin init` writes to `~/.claude/skills/`; `lspServers` defaults to `.lsp.json`
+- **plugin-structure**: skills and custom commands work in `claude -p "/skill-name"`
+- **hook-development**: input fields for PreModelSwitch, PostModelSwitch, MessageDisplay, and ElicitationResult; hook state files are keyed on `session_id`, not `$$`; the combined Stop example uses an `agent` hook; the TypeScript SDK types all 35 events
+- **agent-development / mcp-integration**: background subagents keep their MCP tools, and their permission prompts appear in the main session; `--agent <name>` runs a session as one agent, and `--agents` takes definitions; permission rules run deny, then ask, then allow, whatever their specificity
+- **mcp-integration / lsp-integration**: MCP scope file locations, the example tool name, and server startup timing (MCP at session start, LSP on the first matching edit)
+- **plugin-settings**: `timeFormat` values are `12-hour`, `24-hour`, and `24-hour-utc`; `maxEffortLevel` accepts `max`
+- **skill-development**: the read-only skill template uses `disallowed-tools`; `agent: general` is now `general-purpose`; a skill's own `UserPromptSubmit` hook fires on later prompts
 
 ## [0.62.0] - 2026-12-21
 

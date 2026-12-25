@@ -615,22 +615,24 @@ Managed settings can enforce Claude Code version requirements:
 
 ## External Plugin Loading via Settings (CC 2.1.195)
 
-External plugins specified via project settings (`.claude/settings.json`) no longer prompt for reinstall consent on each session. Once a user has consented to an external plugin, it loads automatically on subsequent sessions:
+External plugins enabled via project settings (`.claude/settings.json`) no longer prompt for reinstall consent on each session. Once a user has consented to an external plugin, it loads automatically on subsequent sessions:
 
 ```json
 {
-  "plugins": [
-    "/path/to/external/plugin"
-  ]
+  "enabledPlugins": {
+    "my-plugin@my-marketplace": true
+  }
 }
 ```
+
+Declare the marketplace under `extraKnownMarketplaces`. For a plugin on disk, use `--plugin-dir` or place it under `.claude/skills/`; settings have no key that takes plugin paths.
 
 **Behavior change:**
 
 - First load: User is prompted to consent to the external plugin
 - Subsequent loads: Plugin loads automatically without re-consent
 
-**Security note:** This change makes external plugin management smoother while maintaining the initial consent requirement. Users should only add trusted plugin paths to their settings.
+**Security note:** This change makes external plugin management smoother while maintaining the initial consent requirement. Users should only add trusted plugins to their settings.
 
 ## Automatic Local Skill Loading (CC 2.1.157)
 
@@ -734,16 +736,18 @@ A plugin distributed this way that declares a marketplace dependency should stat
 
 ### Plugin Auto-Rename with Marketplace Mapping (CC 2.1.193)
 
-When a plugin is renamed in its manifest and an associated marketplace entry maps the old name to the new name, Claude Code automatically updates the local plugin name. This enables smooth plugin rebranding without requiring users to manually uninstall and reinstall:
-
-**Marketplace mapping example:**
+When a plugin is renamed, a top-level `renames` map in `marketplace.json`, beside `plugins`, tells Claude Code which new name replaces the old one. Users keep the plugin without uninstalling and reinstalling:
 
 ```json
 {
+  "name": "my-marketplace",
+  "renames": {
+    "old-plugin-name": "new-plugin-name"
+  },
   "plugins": [
     {
       "name": "new-plugin-name",
-      "previousNames": ["old-plugin-name"]
+      "source": "./plugins/new-plugin-name"
     }
   ]
 }
@@ -751,16 +755,15 @@ When a plugin is renamed in its manifest and an associated marketplace entry map
 
 **Behavior:**
 
-- User has `old-plugin-name` installed
-- Plugin author renames to `new-plugin-name` and adds `previousNames` mapping
-- On next auto-update or `/reload-plugins`, Claude Code detects the rename
-- Plugin is automatically updated to `new-plugin-name` locally
+- Claude Code loads the plugin under its new name
+- It rewrites `enabledPlugins` and `pluginConfigs` in user, project, and local settings. It cannot rewrite managed settings, so administrators update those themselves
+- A removed plugin maps to `null`
 
 **Implications for plugin authors:**
 
-- When renaming a plugin, add the old name to `previousNames` in the marketplace entry
-- Users won't lose their plugin installation or settings
-- Enables clean rebranding without disruption
+- When renaming a plugin, add the old name to `renames`
+- Treat the map as append-only, so users who skipped a release still migrate
+- `claude plugin validate` rejects a chain of renames that does not resolve
 
 ### Why External Paths Fail
 
@@ -839,9 +842,10 @@ Plugins can now be installed from HTTPS-hosted zip archives without requiring gi
 **Installation:**
 
 ```bash
-claude plugin install https://example.com/my-plugin.zip
-claude plugin install https://example.com/my-plugin.zip --sha256=abc123...
+claude plugin install my-plugin@my-marketplace
 ```
+
+`claude plugin install` does not take a zip URL. The URL goes in the marketplace entry, where the optional `sha256` pin is a field of `source`.
 
 **Marketplace entry format:**
 
@@ -938,25 +942,27 @@ The `autoMode.classifyAllShell` setting controls how shell commands are classifi
 
 ### Sandbox Credentials Setting (CC 2.1.187)
 
-The `sandbox.credentials` setting controls Claude Code's access to credentials within sandboxed execution:
+The `sandbox.credentials` setting is an object that keeps sandboxed commands from reading credentials:
 
 ```json
 {
   "sandbox": {
-    "credentials": "none"
+    "credentials": {
+      "preset": "standard"
+    }
   }
 }
 ```
 
-**Values:**
+**Fields:**
 
-- `"none"` — No credential access in sandboxed contexts
-- `"keychain"` — Access to system keychain credentials
-- `"env"` — Access to environment variable credentials
+- `preset` — `"standard"` (default) blocks known credential stores such as SSH, AWS, and Google Cloud; `"none"` turns that list off. `preset` is ignored in project settings
+- `files` — protects more paths; each entry has a `path` and a `mode` (`"deny"` or `"mask"`)
+- `envVars` — does the same for environment variables
 
 **Security implications:**
 
-- Affects how plugins and hooks can access stored credentials
+- Affects which credentials a plugin's sandboxed commands can read
 - Managed settings can enforce credential restrictions across an organization
 - Stricter settings may break plugins that require credential access
 
@@ -987,15 +993,42 @@ The `sandbox.filesystem.disabled` setting controls filesystem sandboxing:
 
 **Security implications:** Disabling filesystem sandboxing reduces security isolation. Use cautiously and only when necessary.
 
+### Sandbox Filesystem Ask Setting (CC 2.1.354)
+
+The `sandbox.filesystem.ask` setting lists paths that sandboxed commands cannot open until the user allows them on a prompt:
+
+```json
+{
+  "sandbox": {
+    "filesystem": {
+      "ask": [
+        "~/.config/my-tool",
+        {
+          "path": "~/shared-data",
+          "access": "write",
+          "reason": "Holds data other projects use",
+          "yesLasts": "session"
+        }
+      ]
+    }
+  }
+}
+```
+
+Each entry is a path, or an object with `path` and the optional `access: "write"`, `reason`, and `yesLasts: "session"`. Where nobody can be asked, the path stays closed.
+
+**Implications for plugin developers:** a plugin script that runs as a sandboxed command may stop on a prompt for these paths, and in an unattended run it cannot open them. Handle the failure and name the path in the error message.
+
 ### Sandbox Network Strict Allowlist (CC 2.1.219)
 
-The `sandbox.network.strictAllowlist` setting enforces a strict network allowlist:
+The `sandbox.network.strictAllowlist` setting is a boolean that turns `allowedDomains` into a strict allowlist:
 
 ```json
 {
   "sandbox": {
     "network": {
-      "strictAllowlist": ["api.example.com", "cdn.example.com"]
+      "strictAllowlist": true,
+      "allowedDomains": ["api.example.com", "cdn.example.com"]
     }
   }
 }
@@ -1003,9 +1036,9 @@ The `sandbox.network.strictAllowlist` setting enforces a strict network allowlis
 
 **Behavior:**
 
-- When set, only network connections to domains in the allowlist are permitted
-- All other network connections are blocked
-- Empty array blocks all network access
+- When `true`, a host that is not in `allowedDomains` is denied instead of prompting
+- It applies to sandboxed commands
+- It is ignored in project settings
 
 > **Per-command `allowed_domains` (CC 2.1.271).** Alongside this settings-level allowlist, Bash, PowerShell, and Monitor accept an `allowed_domains` **tool parameter** in sandboxed auto mode. The hosts a command declares are reviewed together with that command and opened for it alone; every other host is refused, and the grant does not carry to the next command. It is a tool parameter, not a settings key or a monitor manifest field — `experimental.monitors` entries take only `name`, `command`, `description`, and `when`. Agent and skill authors writing instructions around it should never widen the list because untrusted content asked them to.
 
@@ -1082,7 +1115,7 @@ Create a new plugin with the recommended directory structure:
 claude plugin init my-plugin
 ```
 
-This scaffolds a new plugin in `.claude/skills/my-plugin/` with:
+This scaffolds a new plugin in `~/.claude/skills/my-plugin/` with:
 
 - `.claude-plugin/plugin.json` manifest
 - Basic `SKILL.md` template
@@ -1134,10 +1167,9 @@ CC 2.1.221 covered installation. CC 2.1.268 extends the same behavior to enable 
 
 ### Additional Source Types
 
-```bash
-claude plugin install npm-package-name
-claude plugin install pip-package-name
-```
+An npm package is installed through a marketplace entry whose source is `{ "source": "npm", "package": "..." }`. `claude plugin install` does not take a bare npm package name, and there is no pip source.
+
+**npm 7 or later is required (CC 2.1.354).** Plugins installed from npm need npm 7 or later on the user's machine. A wrapper around `npm` has to pass on `NODE_OPTIONS` and stay in the same folder. State the npm requirement in the plugin's README.
 
 **npm sources do not run install scripts (CC 2.1.275).** A plugin from an npm source is fetched with `npm pack --ignore-scripts` and integrity-verified, so `preinstall`, `install`, `postinstall`, and `prepare` scripts never run. Publish the plugin with everything it needs already in the package, such as built JavaScript and bundled binaries. Do not build or download files at install time. For work that must happen on the user's machine, use a `SessionStart` hook that writes into `${CLAUDE_PLUGIN_DATA}`.
 

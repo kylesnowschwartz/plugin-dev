@@ -150,11 +150,9 @@ description: Review PR for security issues
 description: This command reviews pull requests for potential security vulnerabilities and issues
 ```
 
-**Prioritize important items:**
+**What is dropped first:**
 
-- Project items appear before user items
-- Keep critical commands/skills in project scope
-- Move rarely-used items to user scope
+- Descriptions of the least-used items are dropped first
 
 ## Permission Rules
 
@@ -175,7 +173,7 @@ Skill(deploy)      # Only deploy with no arguments
 
 ```
 Skill(review-pr *)     # review-pr with any arguments
-Skill(git *)           # All items starting with git
+Skill(deploy *)        # deploy with any arguments
 Skill(plugin-name *)   # All items from specific plugin
 ```
 
@@ -353,7 +351,7 @@ allowed-tools: Bash(git *)
 
 WARNING: This will overwrite remote history.
 
-Are you absolutely sure? Type the branch name to confirm: $1
+Are you absolutely sure? Type the branch name to confirm: $0
 ```
 
 This command:
@@ -376,9 +374,9 @@ description: Complete release workflow
 
 Execute the following steps:
 1. Run tests via /test
-2. Update version via /version-bump $1
+2. Update version via /version-bump $0
 3. Create changelog via /changelog
-4. Tag release via /tag-release $1
+4. Tag release via /tag-release $0
 
 Verify each step before proceeding.
 ```
