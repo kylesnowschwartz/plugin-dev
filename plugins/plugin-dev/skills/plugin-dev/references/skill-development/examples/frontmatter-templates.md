@@ -127,6 +127,7 @@ description: This skill should be used when the user asks to "test plugin", "val
 | `context`                  | No       | string  | `fork` runs the skill in a subagent          |
 | `agent`                    | No       | string  | Agent the skill runs in                      |
 | `skills`                   | No       | array   | Skills loaded alongside this one             |
+| `background`               | No       | boolean | `false` waits for a forked skill's result    |
 | `user-invocable`           | No       | boolean | Whether `/skillname` is offered              |
 | `disable-model-invocation` | No       | boolean | Opt out of autonomous invocation             |
 | `model`                    | No       | string  | Model override for the skill                 |

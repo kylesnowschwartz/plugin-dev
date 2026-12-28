@@ -465,14 +465,16 @@ Prevent teammates from going idle until their work meets standards:
     {
       "hooks": [
         {
-          "type": "prompt",
-          "prompt": "A teammate is about to go idle. Review their last message to verify work was completed to a high standard. If there are obvious gaps (missing tests, incomplete implementation, TODOs left), reject with specific feedback."
+          "type": "agent",
+          "prompt": "A teammate is about to go idle. The hook input is in $ARGUMENTS. Inspect the working tree under the directory in its cwd field, starting with the most recently changed files. Answer not ok, with specific feedback as the reason, if there are obvious gaps (missing tests, incomplete implementation, TODOs left); otherwise answer ok."
         }
       ]
     }
   ]
 }
 ```
+
+This is an `agent` hook because the TeammateIdle input does not include the teammate's last message or its changes. A `prompt` hook would have only the teammate and team names to judge. The hook inspects the working tree instead of `transcript_path` because the official docs do not state whether that path is the teammate's transcript or the main session's.
 
 **Use for:** Quality assurance in multi-agent workflows, preventing premature completion.
 
@@ -514,14 +516,14 @@ set -euo pipefail
 input=$(cat)
 name=$(echo "$input" | jq -r '.name')
 
-# Create worktree in a custom location
+# Create worktree in a custom location (stdout is the return value, so log to stderr)
 worktree_dir="/tmp/claude-worktrees/$name"
-git worktree add "$worktree_dir" -b "worktree/$name" HEAD
+git worktree add "$worktree_dir" -b "worktree/$name" HEAD >&2
 
 # Install dependencies in the new worktree
 cd "$worktree_dir"
 if [ -f "package.json" ]; then
-  npm ci --silent 2>/dev/null || true
+  npm ci --silent >&2 || true
 fi
 
 # Print the path -- this is the return value

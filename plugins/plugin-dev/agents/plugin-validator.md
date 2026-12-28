@@ -77,7 +77,7 @@ First, determine what type of validation is needed:
    - Verify required field: `name`
    - Check name format (kebab-case, no spaces)
    - Validate optional fields if present:
-     - `version`: Semantic versioning format (X.Y.Z)
+     - `version`: a string; semver (X.Y.Z) is recommended, so warn but do not fail
      - `description`: Non-empty string
      - `author`: Valid structure
      - `mcpServers`: Valid server configurations
@@ -112,7 +112,7 @@ First, determine what type of validation is needed:
        - Frontmatter with `name`, `description`, `model`, `color`
        - Name format (lowercase, hyphens, 3-50 chars; plugin-dev convention, while Claude Code rejects agent names over 256 chars)
        - Description includes `<example>` blocks
-       - Model is valid (inherit/sonnet/opus/haiku)
+       - Model is valid (inherit/sonnet/opus/haiku/fable, or a full model ID such as `claude-opus-5-6`)
        - Color is valid (blue/cyan/green/yellow/magenta/red)
        - System prompt exists and is substantial (>20 chars)
 
@@ -130,8 +130,8 @@ First, determine what type of validation is needed:
    - Or manually check:
      - Valid JSON syntax
      - Valid event names (PreToolUse, PostToolUse, Stop, etc.)
-     - Each hook has `matcher` and `hooks` array
-     - Hook type is `command` or `prompt`
+     - Each entry has a `hooks` array; `matcher` is optional, and an entry without one matches all occurrences
+     - Hook type is `command`, `http`, `mcp_tool`, `prompt`, or `agent`
      - Commands reference existing scripts with ${CLAUDE_PLUGIN_ROOT}
      - Shell-form commands (no `args`) wrap `${CLAUDE_PLUGIN_ROOT}` in double quotes, e.g. `bash \"${CLAUDE_PLUGIN_ROOT}/scripts/x.sh\"` in JSON; an unquoted placeholder breaks on paths with spaces and `claude plugin validate` warns about it (CC 2.1.281)
 
@@ -180,7 +180,7 @@ When `.claude-plugin/marketplace.json` is detected, perform marketplace-specific
      - `plugins`: non-empty array
    - Validate optional `metadata` object:
      - `description`: string
-     - `version`: semver format
+     - `version`: a string; semver (X.Y.Z) is recommended, so warn but do not fail
      - `pluginRoot`: valid relative path
 
 2. **Validate Plugin Entries**:
@@ -188,11 +188,11 @@ When `.claude-plugin/marketplace.json` is detected, perform marketplace-specific
      - `name` is required, kebab-case, unique within marketplace
      - `source` is required (string or object)
    - Check source types:
-     - String: relative path starting with `./` or `../`, or a bare name (e.g. `code-standards`) resolved against `metadata.pluginRoot` — flag a bare name as an error when `metadata.pluginRoot` is absent
+     - String: relative path starting with `./` and containing no `..`, or a bare name (e.g. `code-standards`) resolved against `metadata.pluginRoot` — flag a bare name as an error when `metadata.pluginRoot` is absent
      - Object with `source: "github"`: has `repo` field
      - Object with `source: "url"`: has `url` field
    - Validate optional fields:
-     - `version`: semver format if present
+     - `version`: a string if present; semver (X.Y.Z) is recommended, so warn but do not fail
      - `license`: valid SPDX identifier if present
 
 3. **Check for Duplicate Names**:

@@ -344,19 +344,28 @@ For comprehensive coverage including configuration, behavior, supported events, 
 
 ### How Caching Works
 
-When a plugin is installed, Claude Code copies plugin content to a cache directory. Plugins run from the cache, not from their source location.
+When a plugin is installed from a marketplace, Claude Code normally copies its content to a cache directory and runs it from there, not from its source location.
+
+Some plugins load in place, from their source directory:
+
+- Relative-path plugins in a marketplace that was added from a local path
+- Directories passed with `--plugin-dir`
+- Skills-directory plugins
+- Plugins from `command` sources in link mode
+
+Edits to an in-place plugin apply at the next session start or after `/reload-plugins`, without reinstalling.
 
 ### Key Implications
 
 1. **No `../` paths:** Plugins cannot reference files outside their directory via `../` — the cache copy doesn't include parent directories
-2. **`${CLAUDE_PLUGIN_ROOT}` resolves to cache:** The variable points to the cached copy, not the source
+2. **`${CLAUDE_PLUGIN_ROOT}` follows the load location:** For a copied plugin it points to the cached copy. For a relative-path plugin in a marketplace added from a local path, it points to the source directory, so writes under it change the source
 3. **Symlinks inside the plugin only:** A symlink whose target is also inside the plugin directory is resolved during the copy, so the target content is included. A symlink that resolves outside the plugin root makes installation fail (see Path Traversal Security below)
 
 ### Workarounds for External Files
 
 If your plugin needs content from outside its directory:
 
-- **`${CLAUDE_PLUGIN_DATA}`:** Write state to `~/.claude/plugins/data/<plugin>-<marketplace>`, a per-plugin directory created on install and removed on uninstall. It is the only writable location a plugin owns; the plugin directory itself is a cache copy
+- **`${CLAUDE_PLUGIN_DATA}`:** Write state to `~/.claude/plugins/data/<plugin>-<marketplace>`, a per-plugin directory created on install and removed on uninstall. It is the only writable location a plugin owns; the plugin directory itself is a cache copy, or the source directory for a plugin that loads in place
 - **Restructure:** Move shared content into the plugin directory
 - **Environment variables:** Reference external paths via environment variables, not file paths
 - **MCP servers:** Use MCP tools to access external resources at runtime
@@ -1161,7 +1170,7 @@ CC 2.1.221 covered installation. CC 2.1.268 extends the same behavior to enable 
 `/reload-plugins` is still a supported command and is still the right tool for changes the menu did not make:
 
 - Editing plugin files on disk (`hooks/hooks.json`, skills, commands, agents) during development
-- MCP server changes, which need the servers re-initialized
+- MCP server changes, which need the servers re-initialized. A session without an interactive terminal picks these up only at the next session, and a reload that would add or remove a server and invalidate the prompt cache needs `/reload-plugins --force`
 
 **Implications for plugin developers:** Do not tell users to run `/reload-plugins` after a menu toggle. Do keep it in your development-loop instructions, where files change outside the menu.
 

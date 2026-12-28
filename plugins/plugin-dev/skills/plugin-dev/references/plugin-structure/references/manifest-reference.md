@@ -851,7 +851,7 @@ Claude Code validates the manifest on plugin load:
 **Field validation**:
 
 - `name` field present and valid format
-- `version` follows semantic versioning (if present)
+- `version` is a string (if present); it is not checked against semver, though semver is recommended
 - Paths are relative with `./` prefix
 - URLs are valid (if present)
 
@@ -935,22 +935,6 @@ Fix: Add ./ prefix
 ```json
 {
   "hooks": "./hooks/hooks.json" // ✅
-}
-```
-
-**Invalid version**:
-
-```json
-{
-  "version": "1.0" // ❌ Not semantic versioning
-}
-```
-
-Fix: Use MAJOR.MINOR.PATCH
-
-```json
-{
-  "version": "1.0.0" // ✅
 }
 ```
 

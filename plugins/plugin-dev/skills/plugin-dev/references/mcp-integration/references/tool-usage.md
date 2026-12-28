@@ -616,7 +616,7 @@ Integrate multiple MCP servers:
 - MCP server configured correctly
 - Server connected (check `/mcp`)
 - Tool names match exactly (case-sensitive)
-- Restart Claude Code after config changes
+- Run `/reload-plugins` after changing a plugin's MCP config (limits in `operations.md`, Lifecycle Management)
 
 ### Tool Calls Failing
 

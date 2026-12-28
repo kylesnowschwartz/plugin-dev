@@ -594,7 +594,8 @@ fi
 
 # Test 2: Block dangerous command
 result=$(echo '{"tool_input": {"command": "rm -rf /"}}' | bash validate-bash.sh)
-if [ $? -eq 2 ]; then
+# validate-bash.sh denies with JSON on stdout and exit 0, so check the decision, not the exit code
+if [ "$(echo "$result" | jq -r '.hookSpecificOutput.permissionDecision // empty')" = "deny" ]; then
   echo "✓ Test 2 passed"
 else
   echo "✗ Test 2 failed"
@@ -789,11 +790,14 @@ hooks:
 
 ```yaml
 hooks:
-  Stop:
-    - hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
         - type: prompt
-          prompt: 'Verify all generated code has tests. Answer ok if it does; if not, answer not ok with the missing tests as the reason.'
+          prompt: 'Answer not ok, with the risk as the reason, if the command in the tool input deletes files or changes a production system; otherwise answer ok.'
 ```
+
+A prompt hook judges only the hook input JSON. To check files or test results, such as whether generated code has tests, use an `agent` hook (next section).
 
 ## Agent Hook Type
 

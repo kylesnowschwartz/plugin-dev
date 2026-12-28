@@ -8,7 +8,7 @@ Operating MCP servers at runtime: lifecycle, resources, tool search, limits, err
 
 - MCP servers start when plugin enables
 - Connection established before first tool use
-- Restart required for configuration changes
+- `/reload-plugins` applies configuration changes to a plugin's MCP servers without a restart
 
 **Lifecycle:**
 
@@ -17,6 +17,12 @@ Operating MCP servers at runtime: lifecycle, resources, tool search, limits, err
 3. Server process started (stdio) or connection established (SSE/HTTP/WS)
 4. Tools discovered and registered
 5. Tools available as `mcp__plugin_...__...`
+
+**Limits of `/reload-plugins` for MCP servers:**
+
+- In a session without an interactive terminal, it does not connect or disconnect plugin MCP servers; the change applies in the next session
+- A reload that would add or remove an MCP server and invalidate the prompt cache needs `/reload-plugins --force`
+- It covers servers that a plugin provides, not `.mcp.json` servers outside a plugin
 
 **Viewing servers:**
 Use `/mcp` command to see all servers including plugin-provided ones.
@@ -394,7 +400,7 @@ Look for:
 - Verify server connected successfully
 - Check tool names match exactly
 - Run `/mcp` to see available tools
-- Restart Claude Code after config changes
+- Run `/reload-plugins` after changing a plugin's MCP config (limits under [Lifecycle Management](#lifecycle-management))
 
 **Authentication failing:**
 

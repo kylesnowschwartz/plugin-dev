@@ -18,10 +18,11 @@ Claude Code automatically discovers commands in plugins using the following loca
 
 ```
 plugin-name/
-├── commands/              # Auto-discovered commands
-│   ├── foo.md            # /foo (plugin:plugin-name)
-│   └── bar.md            # /bar (plugin:plugin-name)
-└── plugin.json           # Plugin manifest
+├── .claude-plugin/
+│   └── plugin.json       # Plugin manifest
+└── commands/              # Auto-discovered commands
+    ├── foo.md            # /foo (plugin:plugin-name)
+    └── bar.md            # /bar (plugin:plugin-name)
 ```
 
 **Key points:**
@@ -344,7 +345,7 @@ Analyze @$0 and save results to the data directory:
 Store analysis for future reference and comparison.
 ```
 
-**When to use:** Commands that need persistent data storage. Write to `${CLAUDE_PLUGIN_DATA}`, the only writable location a plugin owns. Do not write under `${CLAUDE_PLUGIN_ROOT}`: the plugin directory is a cache copy, so files written there do not persist across updates or re-caching.
+**When to use:** Commands that need persistent data storage. Write to `${CLAUDE_PLUGIN_DATA}`, the only writable location a plugin owns. Do not write under `${CLAUDE_PLUGIN_ROOT}`: the plugin directory is normally a cache copy, so files written there do not persist across updates or re-caching.
 
 ## Integration with Plugin Components
 

@@ -98,8 +98,8 @@ fi
 # Check 'model' field if present
 if echo "$FRONTMATTER" | grep -q "^model:"; then
   MODEL=$(echo "$FRONTMATTER" | grep "^model:" | cut -d: -f2 | tr -d ' ')
-  if ! echo "sonnet opus haiku" | grep -qw "$MODEL"; then
-    echo "ERROR: Invalid model '$MODEL' (must be sonnet, opus, or haiku)"
+  if ! [[ "$MODEL" =~ ^(sonnet|opus|haiku)$ || "$MODEL" =~ ^claude- ]]; then
+    echo "ERROR: Invalid model '$MODEL' (must be sonnet, opus, haiku, or a full claude-* model ID)"
     exit 1
   fi
   echo "✓ Model field valid: $MODEL"

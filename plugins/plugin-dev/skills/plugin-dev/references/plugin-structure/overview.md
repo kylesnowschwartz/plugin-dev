@@ -159,7 +159,7 @@ In a shell-form hook command (no `args`), wrap the placeholder in double quotes 
 
 It matters because plugins install in different locations depending on installation method, OS conventions, and user preferences. Use it in hook command paths, MCP server arguments, script execution references, and resource file paths. It works in manifest JSON fields, in component markdown (commands, agents, skills), and as an environment variable inside executed scripts (`source "${CLAUDE_PLUGIN_ROOT}/lib/common.sh"`).
 
-`${CLAUDE_PLUGIN_DATA}` is the companion variable for writable state: it points at `~/.claude/plugins/data/<plugin>-<marketplace>`, a per-plugin directory created on install and removed on uninstall. Write caches, logs, and counters there rather than inside the plugin directory, which is a cache copy. Both variables are set for plugin hooks and expanded in plugin MCP/LSP server config; hooks declared in skill frontmatter get `${CLAUDE_PLUGIN_ROOT}` only.
+`${CLAUDE_PLUGIN_DATA}` is the companion variable for writable state: it points at `~/.claude/plugins/data/<plugin>-<marketplace>`, a per-plugin directory created on install and removed on uninstall. Write caches, logs, and counters there rather than inside the plugin directory, which is normally a cache copy. Both variables are set for plugin hooks and expanded in plugin MCP/LSP server config; hooks declared in skill frontmatter get `${CLAUDE_PLUGIN_ROOT}` only.
 
 **Never use** hardcoded absolute paths (`/Users/name/...`), working-directory-relative paths (`./scripts/...` in commands), or home shortcuts (`~/plugins/...`). External paths fail because plugins run from a cache copy — see `references/advanced-topics.md` ("Why External Paths Fail" and "Caching Details").
 

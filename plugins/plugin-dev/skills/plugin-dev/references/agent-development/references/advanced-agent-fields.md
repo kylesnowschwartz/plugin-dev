@@ -125,9 +125,11 @@ hooks:
           timeout: 10
   Stop:
     - hooks:
-        - type: prompt
-          prompt: "Verify all tasks are complete before stopping."
+        - type: agent
+          prompt: "The hook input is in $ARGUMENTS. Read the transcript file named by its agent_transcript_path field, or by transcript_path if that field is absent. Answer not ok, with the unfinished task as the reason, if any requested task is incomplete; otherwise answer ok."
 ```
+
+The `Stop` hook is an `agent` hook because checking the work means reading the transcript file. A `prompt` hook has no tools and sees only the hook input JSON.
 
 > **Caveat -- `${CLAUDE_PLUGIN_ROOT}` and `--agent` loading:** This variable resolves only when the agent file is loaded through plugin discovery. Agents loaded via the `--agent` CLI flag from `.claude/agents/` or `~/.claude/agents/` see it unbound, and the hook fails with "Hook command references ${CLAUDE_PLUGIN_ROOT} but the hook is not associated with a plugin." Use `${CLAUDE_PROJECT_DIR}` with a project-relative path for hooks that may run under the CLI agent flag. The full diagnostic is in `../../hook-development/references/advanced.md` (Scoped Hooks in Skill/Agent Frontmatter section). Related: issues [#24529](https://github.com/anthropics/claude-code/issues/24529), [#50357](https://github.com/anthropics/claude-code/issues/50357).
 
@@ -183,23 +185,25 @@ Agent transcripts are stored at `~/.claude/projects/{project}/{sessionId}/subage
 
 ### Restricting Spawnable Agent Types
 
-Use `Task(agent_type1, agent_type2)` syntax in settings.json allow rules to control which agent types can be spawned:
+To stop Claude from spawning an agent type, deny it in `settings.json`, with one rule per type:
 
 ```json
 {
   "permissions": {
-    "allow": ["Task(code-reviewer, test-runner)"]
+    "deny": ["Agent(code-reviewer)", "Agent(test-runner)"]
   }
 }
 ```
 
-- `Task(type1, type2)` — only these agent types can be spawned
-- `Task` (no parentheses) — allow any subagent
-- Omitting `Task` entirely — cannot spawn any subagents
+- `permissions.deny` with `Agent(type)` — that agent type cannot be spawned
+- `permissions.allow` with `Agent(type)` — spawning that type is pre-approved. This is not a restriction: types not listed can still be spawned, and so can every type when there is no `Agent` rule at all
+- `tools: Agent(type)` in an agent definition — limits the types only when that agent runs as the main thread with `claude --agent`. In a subagent the type list is ignored, so do not rely on it there
+
+`Task(...)` is an accepted alias of `Agent(...)` in these rules.
 
 ## Built-in Agent Types
 
-Claude Code includes several built-in agent types that can be referenced in the `agent` field of skills or used as targets for `Task()` restrictions:
+Claude Code includes several built-in agent types that can be referenced in the `agent` field of skills or named in `Agent(...)` permission rules (`Task(...)` is an alias):
 
 | Agent Type             | Model   | Tools     | Purpose                               |
 | ---------------------- | ------- | --------- | ------------------------------------- |
@@ -208,10 +212,10 @@ Claude Code includes several built-in agent types that can be referenced in the 
 | `general-purpose`      | Inherit | All       | Complex multi-step tasks              |
 | `Bash`                 | Inherit | Bash      | Terminal commands in isolation        |
 | `statusline-setup`     | Haiku   | Read/Edit | Status line configuration             |
-| `Claude Code Guide`    | Haiku   | Read-only | Documentation and feature questions   |
-| `Web reading specialist` (CC 2.1.232) | Inherit | WebFetch | Focused web content retrieval and analysis |
+| `claude-code-guide`    | Haiku   | Read-only | Documentation and feature questions   |
+| `web-fetch` (CC 2.1.232) | Inherit | WebFetch | Focused web content retrieval and analysis |
 
-**Web reading specialist (CC 2.1.232):** A dedicated WebFetch delegation agent that returns focused, source-grounded reports from untrusted pages. Supports follow-up questions about already-read content and confines binary-file handling to harness-reported tool-results paths. Use this agent type when delegating web content retrieval tasks.
+**`web-fetch`, the web reading specialist (CC 2.1.232):** A dedicated WebFetch delegation agent that returns focused, source-grounded reports from untrusted pages. Supports follow-up questions about already-read content and confines binary-file handling to harness-reported tool-results paths. Use this agent type when delegating web content retrieval tasks.
 
 ## Agent Teams (Experimental)
 
@@ -506,13 +510,13 @@ Configure per-agent prompt cache TTL in agent frontmatter:
 
 ```yaml
 experimental:
-  cacheTtl: 300
+  cacheTtl: 1h
 ```
 
 **Behavior:**
 
 - Sets the prompt cache time-to-live for this specific agent
-- Value is in seconds
+- Accepts `5m` or `1h`; any other value is ignored
 - Allows fine-tuning cache behavior for different agent types
 - Experimental feature — behavior may change
 
