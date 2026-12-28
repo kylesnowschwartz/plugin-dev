@@ -50,7 +50,7 @@ You are a code reviewer. Analyze code for issues and provide feedback.
 **Output:** Summary with file:line references for each finding.
 ```
 
-The full frontmatter template (all fields, system-prompt scaffold) is shown in `examples/complete-agent-examples.md`.
+A starting template (the required fields, `tools`, and a system-prompt scaffold) is shown in `examples/complete-agent-examples.md`. The other optional fields are listed under [Frontmatter Fields](#frontmatter-fields).
 
 ## When to Use Agents vs Commands vs Skills
 
@@ -85,6 +85,10 @@ The full frontmatter template (all fields, system-prompt scaffold) is shown in `
 | initialPrompt     | No       | String                                        | "Run health check..."    |
 | omitClaudeMd      | No       | Boolean                                       | true                     |
 | autoCompactWindow | No       | Integer (tokens)                              | 150000                   |
+| effort            | No       | Effort level, `low` to `max`                  | high                     |
+| isolation         | No       | Isolation mode string                         | worktree                 |
+| background        | No       | Boolean                                       | true                     |
+| experimental      | No       | Map of experimental settings                  | cacheTtl: 1h             |
 
 **Field notes:**
 
@@ -98,6 +102,10 @@ The full frontmatter template (all fields, system-prompt scaffold) is shown in `
 - **permissionMode** — `default`, `acceptEdits`, `dontAsk`, `bypassPermissions`, `plan`, `auto`. When unset, the agent inherits the session's permission mode, which is usually `auto` since CC 2.1.284. `permissionMode: auto` falls back instead of entering auto mode when auto mode is unavailable (CC 2.1.292). Use restrictive modes for untrusted agents; `bypassPermissions` only for fully trusted ones. Full mode details and permission rule syntax are in `references/permission-modes-rules.md`.
 - **omitClaudeMd** (CC 2.1.271) — `true` runs the agent without the user, project, and local CLAUDE.md instruction files; managed policy files still load. Takes effect **only when the agent is spawned as a subagent** — it has no effect on a main session started with `--agent`. Use it for agents that take everything they need from the delegation prompt. Settable in the `--agents` JSON payload too. Full semantics and the silent-invalid-value footgun are in `references/advanced-agent-fields.md`.
 - **autoCompactWindow** (CC 2.1.296) — the token count at which the agent compacts its own conversation when it runs as a subagent. It can only lower the window the subagent would otherwise inherit, including one set by `CLAUDE_CODE_AUTO_COMPACT_WINDOW` since CC 2.1.312, and it has no effect on a main session started with `--agent`. Settable in the `--agents` JSON payload too. Details in `references/advanced-agent-fields.md`.
+- **effort** — the agent's usual effort level. The Agent tool's `effort` parameter can ask for a different one for a single run. Details in `references/orchestration-and-tools.md`.
+- **isolation** — `worktree` runs the agent in its own git worktree. Details in `references/advanced-agent-fields.md` (Isolation, Worktrees, and Organization).
+- **background** — `true` keeps the agent in the background even when Claude asks to wait for it. Custom subagents already start in the background by default. Background and foreground behavior is in `references/advanced-agent-fields.md` (Execution Modes).
+- **experimental** — experimental settings such as `cacheTtl`; they may change between releases. Details in `references/advanced-agent-fields.md`.
 - **maxTurns, memory, mcpServers, hooks, initialPrompt** — turn limits, persistent cross-session memory, agent-scoped MCP servers, lifecycle hooks, and auto-submitted first prompts. All documented in `references/advanced-agent-fields.md`.
 
 ### Fields NOT Available for Agents

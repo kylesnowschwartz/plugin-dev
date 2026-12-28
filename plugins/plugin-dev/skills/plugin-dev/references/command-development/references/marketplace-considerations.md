@@ -428,13 +428,14 @@ description: Command with smart defaults
 
 # Smart Defaults
 
-Configuration:
+Arguments: $ARGUMENTS
 
-- Format: ${FORMAT:-json} # Defaults to json
-- Output: ${OUTPUT:-stdout} # Defaults to stdout
-- Verbose: ${VERBOSE:-false} # Defaults to false
+Take each setting from the arguments, then from .claude/plugin-name.local.md.
+If neither sets it, use the default:
 
-These defaults work for 80% of use cases.
+- Format: json
+- Output: stdout
+- Verbose: false
 
 Override with arguments:
 /command --format yaml --output file.txt --verbose
@@ -452,6 +453,8 @@ verbose: true
 
 \`\`\`
 ```
+
+Write defaults as instructions to Claude. Shell-style defaults such as `${FORMAT:-json}` are not substituted in command text.
 
 ### Version Compatibility
 

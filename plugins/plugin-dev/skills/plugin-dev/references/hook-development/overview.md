@@ -176,7 +176,7 @@ An `mcp_tool` hook is accepted on every event, but it only runs where an MCP cli
 | MessageDisplay      | Display      | Display content replacement        | Command, HTTP, MCP tool |
 | Notification        | Notification | None (observability)               | Command, HTTP, MCP tool |
 | DirectoryAdded      | Lifecycle    | None (observability)               | Command, HTTP, MCP tool |
-| PreModelSwitch      | Model        | Block, confirm, annotate           | Command, HTTP, MCP tool |
+| PreModelSwitch      | Model        | Block, confirm                     | Command, HTTP, MCP tool |
 | PostModelSwitch     | Model        | None (observability)               | Command, HTTP, MCP tool |
 
 ## Configuration Locations

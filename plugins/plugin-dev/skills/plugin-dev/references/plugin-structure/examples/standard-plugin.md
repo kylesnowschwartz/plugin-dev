@@ -470,7 +470,7 @@ See language-specific guides for:
         "hooks": [
           {
             "type": "prompt",
-            "prompt": "Before modifying code, verify it meets our coding standards from the code-standards skill. Check formatting, naming conventions, and documentation. If standards aren't met, suggest improvements.",
+            "prompt": "Review the new content in the tool input: $ARGUMENTS. Answer not ok, with the fix as the reason, if it adds a public function without documentation, a name that does not describe its purpose, or a Python function without type hints; otherwise answer ok.",
             "timeout": 30
           }
         ]
@@ -514,18 +514,18 @@ if [[ -z "$CHANGED_FILES" ]]; then
   exit 0
 fi
 
-# Run appropriate linters
+# Run appropriate linters (findings go to stderr, which Claude sees on exit 2)
 ISSUES=0
 
 for file in $CHANGED_FILES; do
   case "$file" in
     *.js|*.ts)
-      if ! npx eslint "$file" --quiet; then
+      if ! npx eslint "$file" --quiet >&2; then
         ISSUES=$((ISSUES + 1))
       fi
       ;;
     *.py)
-      if ! python -m pylint "$file" --errors-only; then
+      if ! python -m pylint "$file" --errors-only >&2; then
         ISSUES=$((ISSUES + 1))
       fi
       ;;
@@ -533,8 +533,9 @@ for file in $CHANGED_FILES; do
 done
 
 if [[ $ISSUES -gt 0 ]]; then
-  echo "{\"systemMessage\": \"Found $ISSUES code quality issues. Please fix before completing.\"}"
-  exit 1
+  # Exit 2 blocks the stop and passes stderr to Claude as feedback
+  echo "Found $ISSUES files with code quality issues. Please fix before completing." >&2
+  exit 2
 fi
 
 echo '{"systemMessage": "Code quality checks passed. Ready to commit."}'

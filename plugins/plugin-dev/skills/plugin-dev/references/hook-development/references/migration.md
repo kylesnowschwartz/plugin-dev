@@ -288,7 +288,7 @@ my-plugin/
 ```
 my-plugin/
 ├── .claude-plugin/plugin.json
-├── hooks/hooks.json      # Now uses prompt hooks
+├── hooks/hooks.json      # Now uses prompt and agent hooks
 └── scripts/              # Archive or delete
     └── archive/
         ├── validate-bash.sh
@@ -326,8 +326,8 @@ my-plugin/
         "matcher": "*",
         "hooks": [
           {
-            "type": "prompt",
-            "prompt": "Verify tests were run if code was modified"
+            "type": "agent",
+            "prompt": "The hook input is in $ARGUMENTS. Read the transcript file named by its transcript_path field. Answer not ok, with the reason 'Tests must be run after code changes', if code was modified and no tests ran after the last change; otherwise answer ok."
           }
         ]
       }
@@ -335,6 +335,8 @@ my-plugin/
   }
 }
 ```
+
+The Stop check is an `agent` hook because it has to read the transcript file. A `prompt` hook has no tools and cannot tell whether tests ran.
 
 Plugin `hooks/hooks.json` files need the top-level `hooks` wrapper shown here; the event names go directly at the top level only in a settings file's `"hooks"` key.
 

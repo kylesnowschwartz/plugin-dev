@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-28
+
+Documentation drift fixes. CC version range: none (drift-only). No Claude Code releases came after 2.1.358, so the changelog baseline stays at 2.1.358. The `doc-drift-auditor` sweep listed 20 items: Stage 2 confirmed 19, which are fixed here, and left one unknown (`Skill(plugin-name *)`), which is unchanged. `scripts/check-doc-drift.sh` was clean.
+
+### Fixed
+
+- **agent-development**: `Task(...)` allow rules were described as limiting which agents can be spawned. They only pre-approve; the docs now use `Agent(type)` deny rules, and note that a `tools: Agent(type)` list applies only to an agent run with `claude --agent`
+- **agent-development**: the field table and template notes now include `effort`, `isolation`, `background`, and `experimental`, and the template is no longer called complete. The built-in agents are named `claude-code-guide` and `web-fetch`
+- **agent-development**: `experimental.cacheTtl` accepts `5m` or `1h`, not a number of seconds. This was found in the Stage 4 review and is not one of the 19 audit items
+- **hook-development**: PreModelSwitch output uses `permissionDecision` (`allow`, `deny`, `ask`) and `permissionDecisionReason`, and does not accept `additionalContext`
+- **hook-development**: the WorktreeCreate examples send all output except the path to stderr, and the hook unit test checks for a `deny` decision instead of exit code 2
+- **hook-development / skill-development / agent-development / plugin-structure**: `prompt` hook examples that asked for checks needing tools are now `agent` hooks or judge only the hook input
+- **plugin-structure**: the standard plugin's Stop hook exits 2 with its findings on stderr, so it blocks; it used to exit 1, which does not
+- **plugin-structure**: `version` is not validated against semver, so the "Invalid version" example is gone
+- **plugin-structure / marketplace-structure**: `${CLAUDE_PLUGIN_ROOT}` points at the source directory for relative-path plugins in a marketplace added from a local path, and at the cached copy for plugins that are copied on install
+- **mcp-integration / plugin-structure**: `/reload-plugins` applies a plugin's MCP server changes without a restart; its limits in non-interactive sessions and the `--force` case are stated
+- **marketplace-structure**: relative sources do not resolve in a marketplace added by `marketplace.json` URL; use object sources, not "absolute paths"
+- **command-development**: shell-style defaults such as `${FORMAT:-json}` are not substituted in command text; the sample frontmatter validator accepts full model IDs; a layout diagram shows `plugin.json` in `.claude-plugin/`
+- **plugin-validator agent**: accepts all five hook types, hook entries without a `matcher`, `fable`, and full model IDs, and rejects marketplace sources that contain `..`
+- **skill-development / skill-reviewer agent**: `background` added to both skill field lists
+- **marketplace-structure / skill-development**: topic directories are no longer called skills
+
 ## [0.63.0] - 2026-12-25
 
 Sync with Claude Code 2.1.354-2.1.358 (2.1.355, 2.1.356, and 2.1.357 are bug fixes only, and 2.1.358 has no plugin-facing item). This release covers 15 Must Update items, 4 of them promoted from May Update by Stage 2, and two of the six remaining May Update items. It also fixes all 29 Stage 2-confirmed Doc Drift Audit claims, one related stale claim, and ships the drift-guard change that was pending under Unreleased. There were no deterministic drift findings, and `docs/claude-code-facts.json` changed only in `claude_code_version`. Most changelog items are not in the official docs yet and rest on the changelog. The vendored mod reference is refreshed to Claude Code 2.1.358.

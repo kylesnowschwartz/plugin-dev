@@ -317,7 +317,7 @@ Give a marketplace a name built on your organization or project, for example `ac
 
 ### URL-Based Marketplace Limitations
 
-Relative paths in plugin source configurations may not resolve correctly in URL-based marketplaces. Use absolute paths or repository-based sources for reliable resolution.
+Relative plugin source paths do not resolve in a marketplace added by the URL of its `marketplace.json`, because Claude Code fetches only that file. Give each plugin an object source instead, such as `github`, `git-subdir`, or an `archive` URL, or host the marketplace in a git repository.
 
 ## Plugin Discovery Behavior
 
@@ -445,9 +445,9 @@ Use the `plugin-validator` agent with marketplace support for comprehensive vali
 - `examples/team-marketplace.md` - Internal company marketplace template
 - `examples/community-marketplace.md` - Public multi-plugin marketplace template
 
-## Related Skills
+## Related Topics and Agents
 
-- **plugin-structure** - For individual plugin `plugin.json` details
+- **plugin-structure** topic (`../plugin-structure/overview.md`) - For individual plugin `plugin.json` details
 - **plugin-validator** agent - For validating marketplace structure
 
 ## Working Example

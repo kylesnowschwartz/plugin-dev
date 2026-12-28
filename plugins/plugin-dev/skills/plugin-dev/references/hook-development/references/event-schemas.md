@@ -1275,7 +1275,7 @@ Use to verify what survived compaction, log compaction results, or send alerts i
 
 **Output:** The hook must return the **absolute path** to the created worktree directory.
 
-- **Command hooks:** print the path on stdout. Exit code 0 succeeds using the printed path; non-zero exit code fails. This is the only command hook where stdout is a plain path string rather than JSON.
+- **Command hooks:** print the path on stdout. Exit code 0 succeeds using the printed path; non-zero exit code fails. This is the only command hook where stdout is a plain path string rather than JSON. Per the official hooks docs, Claude Code reads the last non-empty line of stdout; redirect any other output, such as that of `git worktree add` or a package manager, to stderr with `>&2`.
 - **Real paths only (CC 2.1.325).** EnterWorktree refuses a returned path that goes through a symlink inside the project; print the resolved real path. Per the official hooks docs it also refuses an absolute path that contains `.` or `..` segments.
 - **HTTP hooks:** return the path via `hookSpecificOutput.worktreePath`:
 
@@ -1587,23 +1587,22 @@ Observability only. No decision control.
 {
   "hookSpecificOutput": {
     "hookEventName": "PreModelSwitch",
-    "decision": "allow|block|confirm",
-    "reason": "string (optional, shown when blocking or confirming)",
-    "additionalContext": "string (optional, injected into context)"
+    "permissionDecision": "allow|deny|ask",
+    "permissionDecisionReason": "string (optional, shown when denying or asking)"
   }
 }
 ```
 
-- `decision`: `"allow"` proceeds with switch, `"block"` prevents the switch, `"confirm"` prompts user for confirmation
-- `reason`: Explanation shown to user when blocking or requesting confirmation
-- `additionalContext`: Context injected into the session after model switch
+- `permissionDecision`: `"allow"` proceeds with the switch, `"deny"` cancels it, `"ask"` prompts the user for confirmation
+- `permissionDecisionReason`: explanation for a deny or ask decision
+- Exit code 2 or a top-level `"decision": "block"` also cancels the switch
+- `additionalContext` is not accepted here. To add context after a switch, use PostModelSwitch
 
 **Use cases:**
 
 - Enforce model policies (e.g., require Opus for certain projects)
 - Log model switching for compliance tracking
 - Require confirmation before switching to expensive models
-- Inject model-specific context or instructions after switch
 
 **Matchers:** Model names, tested against the name derived from `to_model`
 **Hook types:** Command, HTTP, MCP tool — this event is dispatched without a live conversation, so prompt and agent hooks cannot run on it.

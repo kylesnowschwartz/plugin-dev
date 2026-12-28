@@ -1,7 +1,7 @@
 
 # Skill Development for Claude Code Plugins
 
-This skill provides guidance for creating effective skills for Claude Code plugins.
+This topic provides guidance for creating effective skills for Claude Code plugins.
 
 ## About Skills
 

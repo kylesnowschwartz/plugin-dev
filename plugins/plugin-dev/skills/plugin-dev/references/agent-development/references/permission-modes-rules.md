@@ -155,12 +155,12 @@ WebFetch(domain:claude.ai)
 
 ### Task (Agent) Patterns
 
-| Pattern              | Matches                      |
-| -------------------- | ---------------------------- |
-| `Task(agent-name)`   | Only the named agent type    |
-| `Task(name1, name2)` | Only listed agent types      |
-| `Task`               | All subagent types           |
-| _(omit entirely)_    | No subagent spawning allowed |
+| Pattern             | Matches              |
+| ------------------- | -------------------- |
+| `Agent(agent-name)` | The named agent type |
+| `Agent`             | All subagent types   |
+
+`Task(...)` is an alias of `Agent(...)`. The effect depends on the list the rule is in: a deny rule stops the matching types from being spawned, and an allow rule only pre-approves them. With no rule, Claude can still spawn subagents.
 
 ### Skill Patterns
 
@@ -246,19 +246,21 @@ Since CC 2.1.352, deny and ask rules can also target one parameter of an MCP too
 
 ### Task (Agent) Patterns
 
-Control which agent types can be spawned:
+Use deny rules to control which agent types can be spawned:
 
 ```json
 {
   "permissions": {
-    "allow": ["Task(code-reviewer, test-runner)"]
+    "deny": ["Agent(code-reviewer)", "Agent(test-runner)"]
   }
 }
 ```
 
-- `Task(type1, type2)` — only listed agent types
-- `Task` — allow any subagent
-- Omitting `Task` — no subagent spawning
+- `Agent(type)` in `deny` — that agent type cannot be spawned
+- `Agent(type)` in `allow` — spawning that type is pre-approved; types not listed can still be spawned
+- No `Agent` rule — subagents can still be spawned
+
+An agent definition's `tools: Agent(type)` list limits the types only when that agent runs as the main thread with `claude --agent`; in a subagent the type list is ignored.
 
 ### Rule Precedence
 

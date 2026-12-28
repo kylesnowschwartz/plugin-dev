@@ -381,15 +381,18 @@ hooks:
           command: "${CLAUDE_PLUGIN_ROOT}/scripts/check-safety.sh"
 ```
 
-**Prompt hook** (LLM evaluation — for Stop events):
+**Prompt hook** (LLM evaluation of the hook input):
 
 ```yaml
 hooks:
-  Stop:
-    - hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
         - type: prompt
-          prompt: 'Verify that all generated code has tests. Answer ok if it does; if not, answer not ok with the missing tests as the reason.'
+          prompt: 'Answer not ok, with the risk as the reason, if the command in the tool input deletes files or changes a production system; otherwise answer ok.'
 ```
+
+A prompt hook has no tools and sees only the hook input JSON. To check files or test results, such as whether generated code has tests, use an `agent` hook.
 
 A prompt hook's reply is validated against `{"ok": boolean, "reason"?: string}`, not the standard hook output, so do not ask for `decision` values in the prompt. See `../../hook-development/references/advanced.md` (Context-Aware Prompt Hooks).
 
